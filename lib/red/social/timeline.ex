@@ -283,16 +283,12 @@ defmodule Red.Social.Timeline do
     blocked_ids =
       from(b in Red.Social.UserBlock,
         where: b.blocker_id == ^user_id or b.blocked_id == ^user_id,
-        select:
-          fragment(
-            "CASE WHEN ? = ? THEN ? ELSE ? END",
-            b.blocker_id,
-            ^user_id,
-            b.blocked_id,
-            b.blocker_id
-          )
+        select: {b.blocker_id, b.blocked_id}
       )
       |> Repo.all()
+      |> Enum.map(fn {blocker_id, blocked_id} ->
+        if blocker_id == user_id, do: blocked_id, else: blocker_id
+      end)
 
     muted_ids =
       from(m in Red.Social.UserMute, where: m.muter_id == ^user_id, select: m.muted_id)
