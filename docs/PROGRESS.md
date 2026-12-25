@@ -71,7 +71,7 @@ All entries distinguish between **Written (Unverified locally — awaiting GitHu
 1. **`mix format --check-formatted`**: Because no local `mix format` binary is available, formatting drift may appear on the first CI run.
 2. **Pre-existing scaffold LiveView tests**: `test/red_web/live/{file,hackathon,listing,post}_live_test.exs` reference legacy routes (`/files`, `/hackathons`, `/listings`, `/posts`) that were not present in the router before these edits.
 3. **Compatibility tests / edge cases**: `test/red/social/timeline_test.exs`, `test/red/accounts_test.exs`, `test/red/messaging_test.exs` (previously had 4 failures per `final_test_output.txt`), and any Ecto/HEEx compiler warnings flagged by `mix compile --warnings-as-errors`.
-4. **Still pending (next phases after CI goes green):**
+- **Remaining roadmap (next phases after CI goes green):**
    - Full `AppLive.Index` project detail UI for milestones/tasks/collaboration requests/GitHub commit display.
    - GitHub OAuth callback/token storage (`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`).
    - WebAuthn passkey management UI inside `/settings` (`Account` tab).
@@ -82,3 +82,19 @@ All entries distinguish between **Written (Unverified locally — awaiting GitHu
    - Community moderation / pinning UI inside `ChannelLive.Chat`.
    - Real Web Push VAPID delivery worker.
    - `.ics` calendar export on `EventsLive`.
+
+---
+
+## 2026-12-25 — CI Formatting Remediation (Round 1)
+- CI run on `project-red-expansion` set up Elixir, Erlang, PostgreSQL, and dependencies, then failed at `mix format --check-formatted`.
+- Inspected [.formatter.exs](../.formatter.exs) (`import_deps: [:ecto, :ecto_sql, :phoenix]`, `subdirectories: ["priv/*/migrations"]`, `plugins: [Phoenix.LiveView.HTMLFormatter]`) and [priv/repo/migrations/.formatter.exs](../priv/repo/migrations/.formatter.exs) (`import_deps: [:ecto_sql]`).
+- Added temporary `workflow_dispatch`-only workflow [.github/workflows/format.yml](../.github/workflows/format.yml) with `contents: write` scoped solely to that workflow:
+  - Targets `project-red-expansion` explicitly (aborts if branch differs; never merges to `main`; no force push).
+  - Uses OTP `27.2`, Elixir `1.17.3`, and locked deps from `mix.lock` (exact `Phoenix.LiveView.HTMLFormatter` version `1.1.25`).
+  - Runs `mix format`, verifies `mix format --check-formatted`, refuses to stage non-`.ex`/`.exs`/`.heex` files, commits as `github-actions[bot]`, and pushes `HEAD:project-red-expansion`.
+- Updated [.github/workflows/elixir.yml](../.github/workflows/elixir.yml) triggers to include `project-red-expansion` and `workflow_dispatch` so CI can be rerun directly on that branch without weakening any checks (`permissions: contents: read` preserved).
+- Investigated `asn1ct` and deprecated `Bitwise` warnings:
+  - Confirmed zero `use Bitwise` calls exist in Project Red source (`lib/`).
+  - Traced to transitive locked dependencies: `webauthn_components` `0.8.0` → `wax_` `0.6.7` → `asn1_compiler` `0.1.1`.
+  - Left `mix.exs` / `mix.lock` unchanged (do not blindly upgrade `webauthn_components` to `0.11` / `wax_` `0.7` without reviewing breaking API changes and verifying compilation/tests).
+
