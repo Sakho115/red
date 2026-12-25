@@ -4,127 +4,73 @@ defmodule RedWeb.FileLiveTest do
   import Phoenix.LiveViewTest
   import Red.VaultFixtures
 
-  @create_attrs %{
-    size: 42,
-    filename: "some filename",
-    storage_path: "some storage_path",
-    mime_type: "some mime_type"
-  }
-  @update_attrs %{
-    size: 43,
-    filename: "some updated filename",
-    storage_path: "some updated storage_path",
-    mime_type: "some updated mime_type"
-  }
-  @invalid_attrs %{size: nil, filename: nil, storage_path: nil, mime_type: nil}
-  defp create_file(%{user: user}) do
-    file = file_fixture(uploader_id: user.id)
-    # Ensure user has permission to see/edit/delete the file in its project
+  defp create_file(user, attrs \\ %{}) do
+    file = file_fixture(Map.put(attrs, :uploader_id, user.id))
     {:ok, _} = Red.Projects.upsert_member(file.project_id, user.id, "editor")
-
-    %{vault_file: file}
+    file
   end
 
-  describe "Index" do
-    setup [:register_and_log_in_user, :create_file]
+  describe "Vault" do
+    setup [:register_and_log_in_user]
 
-    test "lists all files", %{conn: conn, user: user, vault_file: file} do
-      {:ok, _index_live, html} = live(conn, ~p"/files")
+    test "shows empty state and honest IPFS status when no files exist", %{conn: conn} do
+      {:ok, _view, html} = live(conn, ~p"/vault")
 
-      assert html =~ "Listing Files"
+      assert html =~ "File Vault"
+      assert html =~ "No files in your vault"
+      assert html =~ "Not configured"
+    end
+
+    test "lists accessible files and refuses public pinning of private files", %{
+      conn: conn,
+      user: user
+    } do
+      file = create_file(user, %{visibility: "private"})
+      {:ok, view, html} = live(conn, ~p"/vault")
+
       assert html =~ file.filename
+      refute has_element?(view, "button[phx-click='pin_file'][phx-value-id='#{file.id}']")
+
+      assert render_click(view, "pin_file", %{"id" => file.id}) =~
+               "Private files cannot be pinned to public IPFS storage."
     end
 
-    test "saves new file", %{conn: conn, user: user, vault_file: file} do
-      {:ok, index_live, _html} = live(conn, ~p"/files")
+    test "reports unconfigured IPFS honestly for public files", %{conn: conn, user: user} do
+      file = create_file(user, %{visibility: "public"})
+      {:ok, view, _html} = live(conn, ~p"/vault")
 
-      assert {:ok, form_live, _} = live(conn, ~p"/files/new?project_id=#{file.project_id}")
+      html =
+        view
+        |> element("button[phx-click='pin_file'][phx-value-id='#{file.id}']")
+        |> render_click()
 
-      assert render(form_live) =~ "New File"
-
-      assert form_live
-             |> form("#file-form", file: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert {:ok, index_live, _html} =
-               form_live
-               |> form("#file-form", file: Map.put(@create_attrs, "project_id", file.project_id))
-               |> render_submit()
-               |> follow_redirect(conn, ~p"/files")
-
-      html = render(index_live)
-      assert html =~ "File created successfully"
-      assert html =~ "some filename"
+      assert html =~ "IPFS provider is not configured on this instance."
     end
 
-    test "updates file in listing", %{conn: conn, user: user, vault_file: file} do
-      {:ok, index_live, _html} = live(conn, ~p"/files")
+    test "deletes a file uploaded by the current user", %{conn: conn, user: user} do
+      file = create_file(user)
+      {:ok, view, _html} = live(conn, ~p"/vault")
 
-      assert {:ok, form_live, _html} =
-               index_live
-               |> element("#files-#{file.id} a", "Edit")
-               |> render_click()
-               |> follow_redirect(conn, ~p"/files/#{file}/edit")
+      html =
+        view
+        |> element("button[phx-click='delete_file'][phx-value-id='#{file.id}']")
+        |> render_click()
 
-      assert render(form_live) =~ "Edit File"
-
-      assert form_live
-             |> form("#file-form", file: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert {:ok, index_live, _html} =
-               form_live
-               |> form("#file-form", file: @update_attrs)
-               |> render_submit()
-               |> follow_redirect(conn, ~p"/files")
-
-      html = render(index_live)
-      assert html =~ "File updated successfully"
-      assert html =~ "some updated filename"
+      assert html =~ "File record removed."
+      refute html =~ file.filename
     end
 
-    test "deletes file in listing", %{conn: conn, user: user, vault_file: file} do
-      {:ok, index_live, _html} = live(conn, ~p"/files")
+    test "prevents deleting or pinning another user's file", %{conn: conn, user: user} do
+      other_user = Red.AccountsFixtures.user_fixture()
+      file = create_file(other_user, %{visibility: "public"})
+      {:ok, _} = Red.Projects.upsert_member(file.project_id, user.id, "viewer")
 
-      assert index_live |> element("#files-#{file.id} a", "Delete") |> render_click()
-      refute has_element?(index_live, "#files-#{file.id}")
-    end
-  end
+      {:ok, view, _html} = live(conn, ~p"/vault")
 
-  describe "Show" do
-    setup [:register_and_log_in_user, :create_file]
+      assert render_click(view, "pin_file", %{"id" => file.id}) =~
+               "You can only pin files you uploaded."
 
-    test "displays file", %{conn: conn, user: user, vault_file: file} do
-      {:ok, _show_live, html} = live(conn, ~p"/files/#{file}")
-
-      assert html =~ "Show File"
-      assert html =~ file.filename
-    end
-
-    test "updates file and returns to show", %{conn: conn, user: user, vault_file: file} do
-      {:ok, show_live, _html} = live(conn, ~p"/files/#{file}")
-
-      assert {:ok, form_live, _} =
-               show_live
-               |> element("a", "Edit")
-               |> render_click()
-               |> follow_redirect(conn, ~p"/files/#{file}/edit?return_to=show")
-
-      assert render(form_live) =~ "Edit File"
-
-      assert form_live
-             |> form("#file-form", file: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert {:ok, show_live, _html} =
-               form_live
-               |> form("#file-form", file: @update_attrs)
-               |> render_submit()
-               |> follow_redirect(conn, ~p"/files/#{file}")
-
-      html = render(show_live)
-      assert html =~ "File updated successfully"
-      assert html =~ "some updated filename"
+      assert render_click(view, "delete_file", %{"id" => file.id}) =~ "Unauthorized."
     end
   end
 end

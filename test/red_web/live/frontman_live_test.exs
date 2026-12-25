@@ -10,7 +10,7 @@ defmodule RedWeb.FrontmanLiveTest do
       assert html =~ "Red Frontman Engine"
       assert html =~ "SDUI"
       assert html =~ "Red Passkey Identity"
-      assert html =~ "Red Decentralized Feed"
+      assert html =~ "Decentralized Feed"
       assert html =~ "Red IPFS Vault Storage"
     end
 

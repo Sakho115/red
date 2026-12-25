@@ -10,7 +10,7 @@ defmodule Red.AccountsTest do
   describe "list/1" do
     setup do
       users =
-        Stream.repeatedly(fn -> IdentityFixtures.user_fixture() end)
+        Stream.repeatedly(fn -> AccountsFixtures.user_fixture() end)
         |> Enum.take(10)
 
       %{users: users}
@@ -59,7 +59,7 @@ defmodule Red.AccountsTest do
     end
 
     test "returns error with existing email" do
-      attrs = IdentityFixtures.valid_user_attrs()
+      attrs = AccountsFixtures.valid_user_attrs()
       {:ok, _user} = Accounts.create(attrs)
       {:error, changeset} = Accounts.create(attrs)
       assert %Ecto.Changeset{valid?: false, errors: errors} = changeset
@@ -67,7 +67,7 @@ defmodule Red.AccountsTest do
     end
 
     test "returns success with valid params" do
-      attrs = IdentityFixtures.valid_user_attrs()
+      attrs = AccountsFixtures.valid_user_attrs()
       assert {:ok, user} = Accounts.create(attrs)
       assert %User{} = user
       assert user.email == attrs.email
@@ -76,7 +76,7 @@ defmodule Red.AccountsTest do
 
   describe "get/2" do
     setup do
-      %{user: IdentityFixtures.user_fixture()}
+      %{user: AccountsFixtures.user_fixture()}
     end
 
     test "returns error with invalid id" do
@@ -103,7 +103,7 @@ defmodule Red.AccountsTest do
 
   describe "update/2" do
     setup do
-      %{user: IdentityFixtures.user_fixture()}
+      %{user: AccountsFixtures.user_fixture()}
     end
 
     test "returns error with invalid params", %{user: user} do
@@ -113,7 +113,7 @@ defmodule Red.AccountsTest do
     end
 
     test "returns success with valid params", %{user: user} do
-      attrs = IdentityFixtures.valid_user_attrs()
+      attrs = AccountsFixtures.valid_user_attrs()
       assert {:ok, updated_user} = Accounts.update(user, attrs)
       assert updated_user.id == user.id
       assert updated_user.email == attrs.email
@@ -122,7 +122,7 @@ defmodule Red.AccountsTest do
 
   describe "delete/1" do
     setup do
-      %{user: IdentityFixtures.user_fixture()}
+      %{user: AccountsFixtures.user_fixture()}
     end
 
     test "returns error with invalid user" do

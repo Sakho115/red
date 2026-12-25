@@ -17,7 +17,7 @@ defmodule RedWeb.FrontmanLive do
      socket
      |> assign(:page_title, "Red Frontman • SDUI Engine")
      |> assign(:slug, slug)
-     |> assign(:layout, compiled_layout)}
+     |> assign(:frontman_layout, compiled_layout)}
   end
 
   @impl true
@@ -28,14 +28,14 @@ defmodule RedWeb.FrontmanLive do
     {:noreply,
      socket
      |> assign(:slug, slug)
-     |> assign(:layout, compiled_layout)}
+     |> assign(:frontman_layout, compiled_layout)}
   end
 
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.render_layout layout={@layout} />
+      <.render_layout layout={@frontman_layout} />
     </Layouts.app>
     """
   end

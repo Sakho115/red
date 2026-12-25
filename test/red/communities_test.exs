@@ -6,7 +6,7 @@ defmodule Red.CommunitiesTest do
 
   describe "servers" do
     test "create_server/2 creates a richer default structure" do
-      user = IdentityFixtures.user_fixture()
+      user = AccountsFixtures.user_fixture()
       {:ok, server} = Communities.create_server(%{name: "Engineering Hub"}, user.id)
 
       # Reload server with tree

@@ -31,7 +31,7 @@ defmodule RedWeb.ThreadLiveTest do
       assert html =~ thread.category
     end
 
-    test "saves new thread", %{conn: conn, thread: thread} do
+    test "saves new thread", %{conn: conn, thread: _thread} do
       {:ok, index_live, _html} = live(conn, ~p"/threads")
       child_live = find_live_child(index_live, "threads-app")
 

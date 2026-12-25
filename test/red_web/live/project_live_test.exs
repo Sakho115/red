@@ -21,7 +21,7 @@ defmodule RedWeb.ProjectLiveTest do
       child_live = find_live_child(index_live, "projects-app")
       html = render(child_live)
 
-      assert html =~ "Listing Projects"
+      assert html =~ "Project Workspaces"
       assert html =~ project.name
     end
 
@@ -31,7 +31,7 @@ defmodule RedWeb.ProjectLiveTest do
 
       assert {:ok, form_live, _} =
                child_live
-               |> element("a", "New Project")
+               |> element("a", "Create Project")
                |> render_click()
                |> follow_redirect(conn, ~p"/projects/new")
 

@@ -173,6 +173,7 @@ defmodule RedWeb.ProjectLive.Index do
                       title="Edit"
                     >
                       <.icon name="hero-pencil" class="w-4 h-4" />
+                      <span class="sr-only">Edit</span>
                     </.link>
                     <button
                       phx-click="delete"
@@ -182,6 +183,7 @@ defmodule RedWeb.ProjectLive.Index do
                       title="Delete"
                     >
                       <.icon name="hero-trash" class="w-4 h-4" />
+                      <span class="sr-only">Delete</span>
                     </button>
                   </div>
                 </div>

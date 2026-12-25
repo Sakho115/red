@@ -5,128 +5,92 @@ defmodule RedWeb.PostLiveTest do
   import Red.Social.TimelineFixtures
 
   @create_attrs %{
-    body: "some body",
-    code_snippet: "some code_snippet",
-    github_url: "some github_url"
+    body: "Shipping a real-time Phoenix feed update #elixir",
+    post_type: "text",
+    visibility: "public",
+    github_url: "https://github.com/example/red",
+    code_snippet: "IO.puts(:ok)"
   }
-  @update_attrs %{
-    body: "some updated body",
-    code_snippet: "some updated code_snippet",
-    github_url: "some updated github_url"
-  }
-  @invalid_attrs %{body: nil, code_snippet: nil, github_url: nil}
-  defp create_post(%{conn: conn}) do
-    user = Red.AccountsFixtures.user_fixture()
-    conn = log_in_user(conn, user)
+  @invalid_attrs %{body: ""}
+
+  defp create_post(%{user: user}) do
     post = post_fixture(%{user_id: user.id})
-
-    %{conn: conn, post: post, user: user}
+    %{post: post}
   end
 
-  describe "Index" do
+  describe "Home Feed" do
     setup [:register_and_log_in_user, :create_post]
 
-    test "lists all posts", %{conn: conn, post: post} do
-      {:ok, _index_live, html} = live(conn, ~p"/posts")
+    test "lists published posts on the home feed", %{conn: conn, post: post} do
+      {:ok, view, html} = live(conn, ~p"/")
 
-      assert html =~ "Engineering Feed"
+      assert html =~ "Home Feed"
       assert html =~ post.body
+      assert has_element?(view, "#post-card-#{post.id}")
     end
 
-    test "saves new post", %{conn: conn} do
-      {:ok, index_live, _html} = live(conn, ~p"/posts")
+    test "validates and publishes a new post", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
 
-      assert {:ok, form_live, _} =
-               index_live
-               |> element("a", "New Post")
-               |> render_click()
-               |> follow_redirect(conn, ~p"/posts/new")
+      view |> element("#toggle-composer-btn") |> render_click()
+      assert has_element?(view, "#feed-post-form")
 
-      assert render(form_live) =~ "New Post"
-
-      assert form_live
-             |> form("#post-form", post: @invalid_attrs)
+      assert view
+             |> form("#feed-post-form", post: @invalid_attrs)
              |> render_change() =~ "can&#39;t be blank"
 
-      assert {:ok, index_live, _html} =
-               form_live
-               |> form("#post-form", post: @create_attrs)
-               |> render_submit()
-               |> follow_redirect(conn, ~p"/posts")
+      html =
+        view
+        |> form("#feed-post-form", post: @create_attrs)
+        |> render_submit()
 
-      html = render(index_live)
-      assert html =~ "Post created successfully"
-      assert html =~ "some body"
+      assert html =~ "Post published."
+      assert html =~ "Shipping a real-time Phoenix feed update #elixir"
     end
 
-    test "updates post in listing", %{conn: conn, post: post} do
-      {:ok, index_live, _html} = live(conn, ~p"/posts")
+    test "filters posts on the build logs tab", %{conn: conn, user: user} do
+      build_log = post_fixture(%{user_id: user.id, post_type: "build_log", body: "Build log #1"})
+      regular = post_fixture(%{user_id: user.id, post_type: "text", body: "General update"})
 
-      assert {:ok, form_live, _html} =
-               index_live
-               |> element("#posts-#{post.id} a[href*='/edit']")
-               |> render_click()
-               |> follow_redirect(conn, ~p"/posts/#{post}/edit")
+      {:ok, view, _html} = live(conn, ~p"/")
 
-      assert render(form_live) =~ "Edit Post"
+      view |> element("button[role='tab'][phx-value-tab='build_logs']") |> render_click()
 
-      assert form_live
-             |> form("#post-form", post: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert {:ok, index_live, _html} =
-               form_live
-               |> form("#post-form", post: @update_attrs)
-               |> render_submit()
-               |> follow_redirect(conn, ~p"/posts")
-
-      html = render(index_live)
-      assert html =~ "Post updated successfully"
-      assert html =~ "some updated body"
+      assert has_element?(view, "#post-card-#{build_log.id}")
+      refute has_element?(view, "#post-card-#{regular.id}")
     end
 
-    test "deletes post in listing", %{conn: conn, post: post} do
-      {:ok, index_live, _html} = live(conn, ~p"/posts")
+    test "toggles likes, bookmarks, and reports on a post", %{conn: conn, post: post} do
+      {:ok, view, _html} = live(conn, ~p"/")
 
-      assert index_live |> element("#posts-#{post.id} a[phx-click*='delete']") |> render_click()
-      refute has_element?(index_live, "#posts-#{post.id}")
+      view
+      |> element("#post-card-#{post.id} button[phx-click='toggle_like']")
+      |> render_click()
+
+      assert has_element?(
+               view,
+               "#post-card-#{post.id} button[phx-click='toggle_like'] span",
+               "1"
+             )
+
+      assert view
+             |> element("#post-card-#{post.id} button[phx-click='toggle_bookmark']")
+             |> render_click() =~ "Saved to bookmarks."
+
+      assert view
+             |> element("#post-card-#{post.id} button[phx-click='report_post']")
+             |> render_click() =~ "Report submitted for moderator review."
     end
-  end
 
-  describe "Show" do
-    setup [:register_and_log_in_user, :create_post]
+    test "reports unconfigured IPFS honestly when pinning a post", %{conn: conn, post: post} do
+      {:ok, view, _html} = live(conn, ~p"/")
 
-    test "displays post", %{conn: conn, post: post} do
-      {:ok, _show_live, html} = live(conn, ~p"/posts/#{post}")
+      html =
+        view
+        |> element("#post-card-#{post.id} button[phx-click='request_ipfs_pin']")
+        |> render_click()
 
-      assert html =~ "Show Post"
-      assert html =~ post.body
-    end
-
-    test "updates post and returns to show", %{conn: conn, post: post} do
-      {:ok, show_live, _html} = live(conn, ~p"/posts/#{post}")
-
-      assert {:ok, form_live, _} =
-               show_live
-               |> element("a", "Edit")
-               |> render_click()
-               |> follow_redirect(conn, ~p"/posts/#{post}/edit?return_to=show")
-
-      assert render(form_live) =~ "Edit Post"
-
-      assert form_live
-             |> form("#post-form", post: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
-
-      assert {:ok, show_live, _html} =
-               form_live
-               |> form("#post-form", post: @update_attrs)
-               |> render_submit()
-               |> follow_redirect(conn, ~p"/posts/#{post}")
-
-      html = render(show_live)
-      assert html =~ "Post updated successfully"
-      assert html =~ "some updated body"
+      assert html =~ "IPFS pinning is not configured on this server yet."
     end
   end
 end
