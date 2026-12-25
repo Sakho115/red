@@ -3,7 +3,7 @@
 > **Local constraint:** Laptop has 4 GB RAM and no Elixir/Erlang/PostgreSQL installed. All code is written directly and verified via GitHub Actions CI ([.github/workflows/elixir.yml](../.github/workflows/elixir.yml)).
 
 ## Status Key
-- `[x]` Written (see [docs/PROGRESS.md](PROGRESS.md) — **unverified locally until CI passes**)
+- `[x]` Written & **CI-verified** in [Elixir CI run #11](https://github.com/Sakho115/red/actions/runs/51821815072) (see [docs/PROGRESS.md](PROGRESS.md) — `188 tests, 0 failures`, commit `8233ec3fb07f31659bcde05d01598e5d4cb6d416`; live external credentials remain unverified)
 - `[ ]` Remaining
 
 ## Phase Checklist
@@ -27,4 +27,4 @@
 - [x] **Phase 15** — Role-gated Zade Admin Dashboard (`/admin`), DB-backed `AuditVault`, supervised `HealingCore`, tightened `Frontman.CodeEditor`
 - [x] **Phase 16** — Settings & Privacy (`/settings`: Profile, Account/Sessions, Privacy/Blocks/Mutes, Appearance, Data Export & Deletion)
 - [x] **Phase 17** — Installable PWA (`manifest.webmanifest`, safe static-only `sw.js`, `offline.html`, `logo.svg`)
-- [ ] **Phase 18 (Post-CI)** — Fix any CI formatting/compilation/test findings, add PNG PWA icons, wire GitHub OAuth & file `allow_upload`, add nested post comment drawer, project milestone/task UI, WebAuthn passkey management in Settings, and optional `secp256k1` verifier dependency.
+- [ ] **Phase 18 (Post-CI)** — CI formatting/compilation/test findings resolved (green run #11). Remaining: add PNG PWA icons, wire GitHub OAuth & file `allow_upload`, add nested post comment drawer, project milestone/task UI, WebAuthn passkey management in Settings, community moderation/pinning UI, `.ics` export, VAPID push worker, LiveView tests for remaining routes, and optional `secp256k1` verifier dependency.

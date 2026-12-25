@@ -98,3 +98,32 @@ All entries distinguish between **Written (Unverified locally — awaiting GitHu
   - Traced to transitive locked dependencies: `webauthn_components` `0.8.0` → `wax_` `0.6.7` → `asn1_compiler` `0.1.1`.
   - Left `mix.exs` / `mix.lock` unchanged (do not blindly upgrade `webauthn_components` to `0.11` / `wax_` `0.7` without reviewing breaking API changes and verifying compilation/tests).
 
+---
+
+## 2026-12-25 — CI-Verified Green Pipeline (`Elixir CI` Run #11)
+
+- **Status:** **CI-Verified GREEN** on branch `project-red-expansion` (`origin/main` untouched at `d9f23d042b6ecdb106e2875fba96358f6451e227`).
+- **Passing run:** [Run #11 (`51821815072`)](https://github.com/Sakho115/red/actions/runs/51821815072) on commit `8233ec3fb07f31659bcde05d01598e5d4cb6d416` (tree `ff7265b82b10f4cf739da485f31d27b37cdb32a1`, local `5afec56`).
+- **Passing checks:**
+  - `mix format --check-formatted` — success
+  - `mix compile --warnings-as-errors` — success
+  - `Set up and build frontend assets` — success
+  - `Create and migrate test database` (PostgreSQL 16) — success
+  - `mix test --trace` — **188 tests, 0 failures** (1.8s: 0.6s async, 1.2s sync)
+  - `mix deps.unlock --check-unused` — success
+- **Resolution sequence (zero checks disabled or weakened):**
+  1. **Run #7 (`51815575000`) → `e78720d` (local `6b14e07`):** Applied exact `mix format --check-formatted` diff across all 65 files.
+  2. **Run #8 (`51818523080`) → `600ff79` (local `808024d`):** Resolved all 8 `--warnings-as-errors` compiler warnings across 7 files (`pipeline.ex`, `escrow.ex`, `commander.ex`, `channel_live/project.ex`, `project_live/index.ex`, `thread_live/index.ex`, `misc_scaffolding.ex`).
+  3. **Run #9 (`51819251744`) → `90d0a76` (local `12b6ae0`):** Fixed 42 test failures across 4 root causes (12 stale `IdentityFixtures.` calls in `accounts_test.exs` and `communities_test.exs`; reserved `:layout` assign collision in `FrontmanLive` + widget title expectation in `frontman_live_test.exs`; `ProjectLive` heading/button text + accessible `sr-only` Edit/Delete labels; updated legacy `/posts`, `/hackathons`, `/listings`, `/files` scaffold tests to cover active LiveViews `/`, `/events`, `/marketplace`, `/vault`) plus removed unused `thread` var warning in `thread_live_test.exs`.
+  4. **Run #10 (`51820616918`) → `8233ec3` (local `5afec56`):** Fixed real `DBConnection.EncodeError` in `Red.Social.Timeline.list_tab_feed/3` (raw SQL `fragment(...)` did not dump `Ecto.ULID` parameter `^user_id`), selecting `{b.blocker_id, b.blocked_id}` and resolving the peer ID in Elixir instead.
+- **Cleanup:** Removed temporary `.github/workflows/format.yml` (`workflow_dispatch` with `contents: write`).
+- **Remaining non-blocking warnings:**
+  - `asn1_compiler 0.1.1` (`lib/mix/tasks/compile.asn1.ex:74:15`): `:asn1ct.compile/2 is undefined` (transitive dep of `webauthn_components 0.8.0` → `wax_ 0.6.7`).
+  - `uuid 1.1.8` (`lib/uuid.ex:2`): `use Bitwise is deprecated. import Bitwise instead` (transitive dep of `webauthn_components 0.8.0`).
+  - Legacy migration warning in `priv/repo/migrations/20260410150000_add_server_and_channel_scoping_to_resources.exs:99`: unused `index_name`, `table`, and `not_exists_index?/2`.
+- **Still unverified / deferred (Phase 18 roadmap):**
+  - Live external integrations (IPFS Kubo/Pinata HTTP upload/pinning, GitHub OAuth, SMTP/Swoosh delivery, external AI provider, `secp256k1` wallet signature verification, Web Push VAPID delivery) — not exercised with live credentials in CI.
+  - Uncovered LiveViews without dedicated test files yet (`OnboardingLive`, `ExploreLive`, `SearchLive`, `ProfileLive.Show`, `NotificationsLive`, `WalletLive`, `SettingsLive`, `AdminLive`, `AppLive.Index` community/DM flows).
+  - Features still to build: project milestone/task/collaboration UI inside `AppLive.Index`, nested post comment drawer in `FeedLive`, `allow_upload` form in `VaultLive`, WebAuthn passkey management UI in `/settings`, PNG PWA icons (`192`/`512`), community moderation/pinning UI in `ChannelLive.Chat`, `.ics` export in `EventsLive`.
+
+
