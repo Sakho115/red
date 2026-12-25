@@ -1,6 +1,6 @@
-defmodule EngHub.IdentityFixtures do
+defmodule Red.AccountsFixtures do
   @moduledoc false
-  alias EngHub.Identity
+  alias Red.Accounts
   alias WebauthnComponents.WebauthnUser
 
   def random_integer, do: System.unique_integer([:positive, :monotonic])
@@ -27,7 +27,7 @@ defmodule EngHub.IdentityFixtures do
     {:ok, user} =
       attrs
       |> valid_user_attrs()
-      |> Identity.create()
+      |> Accounts.create()
 
     user
   end

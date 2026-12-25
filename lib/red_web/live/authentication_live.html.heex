@@ -1,0 +1,117 @@
+<Layouts.app flash={@flash}>
+  <section class="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--color-bg)]">
+    <div class="w-full max-w-md space-y-6">
+      <div class="text-center space-y-2">
+        <.link navigate={~p"/landing"} class="inline-flex items-center gap-2.5">
+          <img src={~p"/images/logo.svg"} alt="Project Red" class="w-9 h-9 rounded-lg" />
+          <span class="text-xl font-bold tracking-tight text-[var(--color-text)]">Project Red</span>
+        </.link>
+        <h1 class="text-2xl font-bold tracking-tight text-[var(--color-text)]">Welcome to Red</h1>
+        <p class="text-sm text-[var(--color-text-muted)]">
+          Sign in or create an account — no crypto wallet required.
+        </p>
+      </div>
+
+      <div class="red-surface rounded-2xl p-6 sm:p-8 shadow-sm">
+        <%= if @step == :email do %>
+          <form id="auth-email-form" phx-submit="submit_email" phx-change="validate" class="space-y-4">
+            <div>
+              <label for="email" class="block text-sm font-medium text-[var(--color-text)] mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                name="email"
+                id="email"
+                value={@email}
+                required
+                placeholder="you@example.com"
+                class="red-input"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
+            >
+              Continue with Email (OTP)
+            </button>
+
+            <div class="relative flex items-center py-1">
+              <div class="flex-grow border-t border-[var(--color-border)]"></div>
+              <span class="shrink mx-3 text-xs text-[var(--color-text-subtle)] uppercase tracking-wider">or</span>
+              <div class="flex-grow border-t border-[var(--color-border)]"></div>
+            </div>
+
+            <button
+              type="button"
+              phx-click="submit_magic_link"
+              phx-value-email={@email}
+              class="w-full red-btn-secondary py-2.5 px-4 text-sm inline-flex justify-center items-center gap-2 cursor-pointer"
+            >
+              <.icon name="hero-envelope" class="h-4 w-4 text-[var(--color-primary)]" />
+              <span>Send Magic Link</span>
+            </button>
+          </form>
+        <% else %>
+          <form id="auth-otp-form" phx-submit="submit_otp" class="space-y-4">
+            <div>
+              <label for="otp" class="block text-sm font-medium text-[var(--color-text)]">
+                Enter 6-digit Code
+              </label>
+              <p class="text-xs text-[var(--color-text-muted)] mb-3 mt-1">
+                We sent a security code to <strong>{@email}</strong>.
+              </p>
+              <input
+                type="text"
+                name="otp"
+                id="otp"
+                required
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                placeholder="000000"
+                class="red-input text-center tracking-widest text-2xl py-3 font-mono"
+                autofocus
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
+            >
+              Verify &amp; Sign In
+            </button>
+
+            <div class="text-center pt-1">
+              <button
+                type="button"
+                phx-click="back_to_email"
+                class="text-sm font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+              >
+                Use a different email
+              </button>
+            </div>
+          </form>
+        <% end %>
+      </div>
+
+      <p class="text-center text-xs text-[var(--color-text-subtle)]">
+        Passkeys and optional wallets can be configured once you are signed in.
+      </p>
+    </div>
+
+    <.form
+      :if={@token_form}
+      for={@token_form}
+      id="token-form"
+      action={~p"/sign-in"}
+      method="post"
+      style="position: absolute; left: -9999px;"
+      phx-mounted={Phoenix.LiveView.JS.dispatch("click", to: "#submit-token")}
+    >
+      <input type="hidden" name="value" value={@token_form[:value].value} />
+      <button type="submit" id="submit-token">Go</button>
+    </.form>
+  </section>
+</Layouts.app>

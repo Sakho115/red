@@ -1,220 +1,245 @@
-/* See the Tailwind configuration guide for advanced usage
-   https://tailwindcss.com/docs/configuration */
+/* Project Red — Tailwind v4 Design System
+   Neutral light/dark/system themes, restrained red brand accent,
+   no daisyUI, no @apply, accessible contrast, reduced-motion aware. */
 
 @import "tailwindcss" source(none);
 @source "../css";
 @source "../js";
-@source "../../lib/eng_hub_web";
+@source "../../lib/red_web";
 
-/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
-   The heroicons installation itself is managed by your mix.exs */
 @plugin "../vendor/heroicons";
 
-/* daisyUI Tailwind Plugin */
-@plugin "../vendor/daisyui" {
-  themes: false;
+:root {
+  color-scheme: light;
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1f5f9;
+  --color-surface-hover: #e2e8f0;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-text-subtle: #64748b;
+  --color-primary: #dc2626;
+  --color-primary-hover: #b91c1c;
+  --color-primary-soft: #fef2f2;
+  --color-primary-contrast: #ffffff;
+  --color-accent: #4f46e5;
+  --color-accent-soft: #eef2ff;
+  --color-success: #15803d;
+  --color-success-soft: #f0fdf4;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+
+  /* Compatibility tokens mapped to the neutral system */
+  --color-base-100: var(--color-surface);
+  --color-base-200: var(--color-bg);
+  --color-base-300: var(--color-surface-alt);
+  --color-base-content: var(--color-text);
+  --color-neutral: #1e293b;
+  --color-neutral-content: #f8fafc;
 }
 
-/* Discord-Style Depth Hierarchy (OKLCH) */
-@plugin "../vendor/daisyui-theme" {
-  name: "dark";
-  default: true;
-  prefersdark: true;
-  color-scheme: "dark";
-  
-  --color-base-100: oklch(22% 0.01 255); /* Main Content #313338 */
-  --color-base-200: oklch(18% 0.01 255); /* Sidebar #2b2d31 */
-  --color-base-300: oklch(14% 0 0);       /* Server Bar #1e1f22 */
-  --color-base-content: oklch(92% 0.005 255);
-  
-  /* Accent Colors */
-  --color-primary: oklch(65% 0.15 255); /* Re-tuned to Discord Blurple */
-  --color-primary-content: oklch(100% 0 0);
-  
-  --color-secondary: oklch(55% 0.12 255);
-  --color-accent: oklch(75% 0.08 200);
-  
-  --color-neutral: oklch(12% 0 0);
-  --color-neutral-content: oklch(85% 0 0);
-  
-  --color-info: oklch(65% 0.15 255);
-  --color-success: oklch(65% 0.15 155);
-  --color-warning: oklch(75% 0.15 85);
-  --color-error: oklch(60% 0.2 25);
-
-  --radius-selector: 8px;
-  --radius-field: 8px;
-  --radius-box: 12px;
-  --size-selector: 1px;
-  --size-field: 1px;
-  --border: 1px;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #0f1115;
+    --color-surface: #161920;
+    --color-surface-alt: #1e222b;
+    --color-surface-hover: #282d38;
+    --color-border: #2a2f3a;
+    --color-border-strong: #3a4150;
+    --color-text: #f1f5f9;
+    --color-text-muted: #cbd5e1;
+    --color-text-subtle: #94a3b8;
+    --color-primary: #ef4444;
+    --color-primary-hover: #dc2626;
+    --color-primary-soft: rgba(239, 68, 68, 0.14);
+    --color-primary-contrast: #ffffff;
+    --color-accent: #818cf8;
+    --color-accent-soft: rgba(129, 140, 248, 0.14);
+    --color-success: #4ade80;
+    --color-success-soft: rgba(74, 222, 128, 0.12);
+    --color-warning: #fbbf24;
+    --color-warning-soft: rgba(251, 191, 36, 0.12);
+    --color-danger: #f87171;
+    --color-danger-soft: rgba(248, 113, 113, 0.14);
+  }
 }
 
-/* Glassmorphism Utilities */
-.glass-surface {
-  background-color: color-mix(in oklch, var(--color-base-100), transparent 5%);
-  backdrop-filter: blur(24px);
-  border: 1px solid color-mix(in oklch, var(--color-base-content), transparent 96%);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0f1115;
+  --color-surface: #161920;
+  --color-surface-alt: #1e222b;
+  --color-surface-hover: #282d38;
+  --color-border: #2a2f3a;
+  --color-border-strong: #3a4150;
+  --color-text: #f1f5f9;
+  --color-text-muted: #cbd5e1;
+  --color-text-subtle: #94a3b8;
+  --color-primary: #ef4444;
+  --color-primary-hover: #dc2626;
+  --color-primary-soft: rgba(239, 68, 68, 0.14);
+  --color-primary-contrast: #ffffff;
+  --color-accent: #818cf8;
+  --color-accent-soft: rgba(129, 140, 248, 0.14);
+  --color-success: #4ade80;
+  --color-success-soft: rgba(74, 222, 128, 0.12);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.12);
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.14);
 }
 
-.glass-header {
-  background-color: color-mix(in oklch, var(--color-base-100), transparent 15%);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid color-mix(in oklch, var(--color-base-content), transparent 97%);
+@theme {
+  --color-base-100: var(--color-surface);
+  --color-base-200: var(--color-bg);
+  --color-base-300: var(--color-surface-alt);
+  --color-base-content: var(--color-text);
+  --color-primary: var(--color-primary);
+  --color-primary-content: var(--color-primary-contrast);
+  --color-secondary: var(--color-accent);
+  --color-accent: var(--color-accent);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-error: var(--color-danger);
+  --color-info: var(--color-accent);
 }
 
-.glass-sidebar {
-  background-color: var(--color-base-200);
-  backdrop-filter: blur(16px);
-  border-right: 1px solid color-mix(in oklch, var(--color-base-content), transparent 97%);
+html,
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.glass-server-bar {
-  background-color: var(--color-base-300);
-  border-right: 1px solid color-mix(in oklch, var(--color-base-content), transparent 98%);
+/* Clean semantic utility classes */
+.red-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
-/* Premium Animations */
+.red-surface-alt {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.red-border {
+  border-color: var(--color-border);
+}
+
+.red-text-muted {
+  color: var(--color-text-muted);
+}
+
+.red-text-subtle {
+  color: var(--color-text-subtle);
+}
+
+.red-btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-radius: 0.5rem;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+.red-btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.red-btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.red-btn-secondary:hover {
+  background-color: var(--color-surface-alt);
+}
+
+.red-input {
+  width: 100%;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.red-input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+}
+
+/* Clean subtle skeletons */
+@keyframes red-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 .shimmer {
   background: linear-gradient(
     90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.03) 50%,
-    transparent 100%
+    var(--color-surface-alt) 0%,
+    var(--color-surface-hover) 50%,
+    var(--color-surface-alt) 100%
   );
   background-size: 200% 100%;
-  animation: shimmer 2s infinite linear;
+  animation: red-shimmer 1.8s infinite linear;
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+/* Backwards-compatible subtle header/sidebar classes (no heavy glass blur) */
+.glass-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
-/* Discord-Style Active Indicators */
-.server-pill {
-  position: absolute;
-  left: 0;
-  width: 4px;
-  background-color: white;
-  border-radius: 0 4px 4px 0;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+.glass-header {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.channel-pill {
-  position: absolute;
-  left: -12px;
-  width: 4px;
-  height: 24px;
-  background-color: var(--color-primary);
-  border-radius: 0 4px 4px 0;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+.glass-sidebar {
+  background-color: var(--color-bg);
+  border-right: 1px solid var(--color-border);
 }
 
-/* Premium Tooltips */
-.premium-tooltip {
-  --offset-distance: 12px;
-  position: absolute;
-  left: calc(100% + var(--offset-distance));
-  padding: 6px 12px;
-  background-color: oklch(10% 0 0);
-  color: white;
-  font-size: 13px;
-  font-weight: 700;
-  border-radius: 6px;
-  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
-  opacity: 0;
-  transform: translateX(-4px) scale(0.95);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-  white-space: nowrap;
-  z-index: 100;
-  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+.glass-server-bar {
+  background-color: var(--color-surface-alt);
+  border-right: 1px solid var(--color-border);
 }
 
-.premium-tooltip::after {
-  content: "";
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  border: 6px solid transparent;
-  border-right-color: oklch(10% 0 0);
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-.group:hover .premium-tooltip {
-  opacity: 1;
-  transform: translateX(0) scale(1);
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-/* Fluid Typing Animation */
-.typing-dot {
-  width: 5px;
-  height: 5px;
-  background-color: currentColor;
-  border-radius: 50%;
-  animation: typing-bounce 1s infinite ease-in-out;
-}
-
-@keyframes typing-bounce {
-  0%, 100% { transform: translateY(0); opacity: 0.4; }
-  50% { transform: translateY(-4px); opacity: 1; }
-}
-
-.typing-dot:nth-child(2) { animation-delay: 0.15s; }
-.typing-dot:nth-child(3) { animation-delay: 0.3s; }
-
-/* Interactive Animations */
-.hover-lift {
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.hover-lift:hover {
-  transform: translateY(-2px);
-}
-
-.active-scale:active {
-  transform: scale(0.95);
-  transition: transform 0.08s;
-}
-
-/* Chat Micro-animations */
-@keyframes message-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-message {
-  animation: message-fade-in 0.15s ease-out;
-}
-
-/* New Premium Utilities */
-.channel-active-indicator {
-  position: absolute;
-  left: 0;
-  width: 3px;
-  height: 20px;
-  background-color: white;
-  border-radius: 0 4px 4px 0;
-}
-
-.message-action-bar {
-  @view-transition;
-  background-color: color-mix(in oklch, var(--color-base-200), transparent 10%);
-  backdrop-filter: blur(8px);
-  border: 1px solid color-mix(in oklch, var(--color-base-content), transparent 92%);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-}
-
-.rotate-collapse {
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.collapsed .rotate-collapse {
-  transform: rotate(-90deg);
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 9999px;
 }
 
 .date-separator {
-  position: relative;
   display: flex;
   align-items: center;
   text-align: center;
@@ -225,48 +250,68 @@
 .date-separator::after {
   content: "";
   flex: 1;
-  border-bottom: 1px solid color-mix(in oklch, var(--color-base-content), transparent 94%);
-}
-
-.date-separator:not(:empty)::before {
-  margin-right: 0.75rem;
-}
-
-.date-separator:not(:empty)::after {
-  margin-left: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .date-separator span {
+  padding: 0 0.75rem;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: color-mix(in oklch, var(--color-base-content), transparent 60%);
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle);
 }
 
-/* Custom Scrollbar for Notion Look */
-.custom-scrollbar::-webkit-scrollbar {
+.typing-dot {
   width: 5px;
   height: 5px;
+  background-color: currentColor;
+  border-radius: 9999px;
+  animation: typing-bounce 1s infinite ease-in-out;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+.typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--color-base-content), transparent 85%);
-  border-radius: 10px;
+@keyframes typing-bounce {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklch, var(--color-base-content), transparent 60%);
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-/* Make LiveView wrapper divs transparent for layout */
-[data-phx-session], [data-phx-teleported-src] { display: contents }
+/* LiveView layout stability */
+[data-phx-session],
+[data-phx-teleported-src] {
+  display: contents;
+}
 
-/* Layout Grid Stability */
-.flex-1 { min-width: 0; }
-header { isolation: isolate; }
-aside { flex-shrink: 0; }
+.flex-1 {
+  min-width: 0;
+}
+
+header {
+  isolation: isolate;
+}
+
+aside {
+  flex-shrink: 0;
+}

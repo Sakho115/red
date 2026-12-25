@@ -1,0 +1,224 @@
+<div class="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
+  <%!-- Top navigation --%>
+  <header class="sticky top-0 z-30 bg-[var(--color-surface)]/95 border-b border-[var(--color-border)]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <.link navigate={~p"/landing"} class="flex items-center gap-2.5">
+        <img src={~p"/images/logo.svg"} alt="Project Red" class="w-8 h-8 rounded-lg" />
+        <span class="text-lg font-bold tracking-tight">Project Red</span>
+      </.link>
+
+      <nav aria-label="Landing navigation" class="hidden md:flex items-center gap-6 text-sm text-[var(--color-text-muted)]">
+        <a href="#social" class="hover:text-[var(--color-text)] transition-colors">Social</a>
+        <a href="#collaboration" class="hover:text-[var(--color-text)] transition-colors">Projects</a>
+        <a href="#communities" class="hover:text-[var(--color-text)] transition-colors">Communities</a>
+        <a href="#ownership" class="hover:text-[var(--color-text)] transition-colors">Ownership</a>
+        <a href="#security" class="hover:text-[var(--color-text)] transition-colors">Security</a>
+        <a href="#faq" class="hover:text-[var(--color-text)] transition-colors">FAQ</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <Layouts.theme_toggle />
+        <%= if @current_user do %>
+          <.link navigate={~p"/"} class="red-btn-primary px-4 py-2 text-sm">
+            Open App
+          </.link>
+        <% else %>
+          <.link navigate={~p"/sign-in"} class="red-btn-secondary px-3.5 py-2 text-sm">
+            Sign In
+          </.link>
+          <.link navigate={~p"/sign-up"} class="red-btn-primary px-4 py-2 text-sm">
+            Get Started
+          </.link>
+        <% end %>
+      </div>
+    </div>
+  </header>
+
+  <%!-- 1. Hero --%>
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <div class="lg:col-span-7 space-y-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-medium text-[var(--color-text-muted)]">
+        <span class="w-2 h-2 rounded-full bg-[var(--color-primary)]"></span>
+        Social networking meets real engineering collaboration
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl font-bold tracking-tight leading-tight text-[var(--color-text)]">
+        Connect, build, and share your work — with optional ownership you control.
+      </h1>
+
+      <p class="text-base sm:text-lg text-[var(--color-text-muted)] max-w-2xl leading-relaxed">
+        Project Red brings together communities, social feeds, professional profiles, and collaborative projects in one calm, mainstream workspace. No crypto wallet or blockchain knowledge required to get started.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <.link navigate={~p"/sign-up"} class="red-btn-primary px-6 py-3 text-sm inline-flex items-center gap-2">
+          Create free account
+          <.icon name="hero-arrow-right" class="w-4 h-4" />
+        </.link>
+        <.link navigate={~p"/frontman"} class="red-btn-secondary px-6 py-3 text-sm">
+          Explore SDUI preview
+        </.link>
+      </div>
+
+      <p class="text-xs text-[var(--color-text-subtle)]">
+        Sign up with email OTP, magic link, or passkey. Connect a wallet later only if you want to.
+      </p>
+    </div>
+
+    <div class="lg:col-span-5">
+      <div class="red-surface rounded-2xl p-6 shadow-sm space-y-4" aria-label="Product preview illustration">
+        <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)] flex items-center justify-center text-xs font-bold">
+              PR
+            </div>
+            <div>
+              <p class="text-sm font-semibold">Workspace Overview</p>
+              <p class="text-xs text-[var(--color-text-subtle)]">Feeds · Communities · Projects</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--color-success-soft)] text-[var(--color-success)]">
+            Live
+          </span>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+          <div class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] flex items-center gap-3">
+            <.icon name="hero-newspaper" class="w-5 h-5 text-[var(--color-primary)] shrink-0" />
+            <div>
+              <p class="font-medium">Build Log Feed</p>
+              <p class="text-xs text-[var(--color-text-muted)]">Share updates, images, code, and milestones.</p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] flex items-center gap-3">
+            <.icon name="hero-user-group" class="w-5 h-5 text-[var(--color-accent)] shrink-0" />
+            <div>
+              <p class="font-medium">Topic Communities</p>
+              <p class="text-xs text-[var(--color-text-muted)]">Channels, Q&amp;A threads, invites, and direct messages.</p>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] flex items-center gap-3">
+            <.icon name="hero-folder-open" class="w-5 h-5 text-[var(--color-success)] shrink-0" />
+            <div>
+              <p class="font-medium">Collaborative Projects</p>
+              <p class="text-xs text-[var(--color-text-muted)]">Roles, milestones, tasks, and open contributor requests.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <%!-- 2–7. Feature Sections --%>
+  <section class="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 space-y-16">
+      <div id="social" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <article class="red-surface rounded-xl p-6 space-y-2.5 bg-[var(--color-bg)]">
+          <.icon name="hero-chat-bubble-left-ellipsis" class="w-6 h-6 text-[var(--color-primary)]" />
+          <h2 class="text-lg font-semibold">Social Networking</h2>
+          <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Follow builders, browse For You, Following, Latest, Trending, and Build Logs tabs, bookmark useful posts, reply in threads, and control who interacts with you via mute and block tools.
+          </p>
+        </article>
+
+        <article id="collaboration" class="red-surface rounded-xl p-6 space-y-2.5 bg-[var(--color-bg)]">
+          <.icon name="hero-code-bracket" class="w-6 h-6 text-[var(--color-accent)]" />
+          <h2 class="text-lg font-semibold">Developer Collaboration</h2>
+          <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Launch projects with statuses from Idea to Released, organize milestones and tasks, invite contributors with role-based permissions, and connect public GitHub repositories.
+          </p>
+        </article>
+
+        <article id="communities" class="red-surface rounded-xl p-6 space-y-2.5 bg-[var(--color-bg)]">
+          <.icon name="hero-hashtag" class="w-6 h-6 text-[var(--color-success)]" />
+          <h2 class="text-lg font-semibold">Communities &amp; Chat</h2>
+          <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Create public or private communities with structured categories, channels, roles, permissions, invites, Q&amp;A forums, and real-time messaging powered by Phoenix PubSub.
+          </p>
+        </article>
+      </div>
+
+      <div id="ownership" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <article class="red-surface rounded-xl p-6 space-y-2.5 bg-[var(--color-bg)]">
+          <.icon name="hero-cloud-arrow-up" class="w-6 h-6 text-[var(--color-primary)]" />
+          <h2 class="text-lg font-semibold">Decentralized Ownership</h2>
+          <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Public posts and files can optionally be pinned to a configured IPFS provider for content-addressed references. Private files are never pinned publicly.
+          </p>
+        </article>
+
+        <article id="reputation" class="red-surface rounded-xl p-6 space-y-2.5 bg-[var(--color-bg)]">
+          <.icon name="hero-check-badge" class="w-6 h-6 text-[var(--color-accent)]" />
+          <h2 class="text-lg font-semibold">Verifiable Reputation</h2>
+          <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Reputation comes from real projects, accepted contributions, helpful answers, and peer endorsements — with a transparent breakdown you can inspect anytime.
+          </p>
+        </article>
+
+        <article id="security" class="red-surface rounded-xl p-6 space-y-2.5 bg-[var(--color-bg)]">
+          <.icon name="hero-shield-check" class="w-6 h-6 text-[var(--color-success)]" />
+          <h2 class="text-lg font-semibold">Privacy &amp; Security</h2>
+          <p class="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Passwordless passkeys and OTP login, session management, rate limiting, explicit privacy toggles, data export, and zero requests for wallet seed phrases or private keys.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <%!-- 8. FAQ --%>
+  <section id="faq" class="max-w-4xl mx-auto px-4 sm:px-6 py-16 space-y-6">
+    <div class="text-center space-y-2">
+      <h2 class="text-2xl font-bold tracking-tight">Frequently Asked Questions</h2>
+      <p class="text-sm text-[var(--color-text-muted)]">Plain answers for everyone — no jargon required.</p>
+    </div>
+
+    <div class="space-y-3">
+      <details class="red-surface rounded-xl p-5" open>
+        <summary class="text-sm font-semibold cursor-pointer">Do I need a crypto wallet or tokens to use Project Red?</summary>
+        <p class="mt-2 text-sm text-[var(--color-text-muted)] leading-relaxed">
+          No. You can sign up with email or a device passkey and use feeds, profiles, projects, communities, messaging, and events without ever connecting a wallet.
+        </p>
+      </details>
+
+      <details class="red-surface rounded-xl p-5">
+        <summary class="text-sm font-semibold cursor-pointer">Are my messages end-to-end encrypted?</summary>
+        <p class="mt-2 text-sm text-[var(--color-text-muted)] leading-relaxed">
+          No. Standard channel and direct messages are transmitted over TLS and stored in PostgreSQL so features like search and history work reliably. We will only label messages E2EE after an audited encryption protocol is implemented.
+        </p>
+      </details>
+
+      <details class="red-surface rounded-xl p-5">
+        <summary class="text-sm font-semibold cursor-pointer">Does pinning content to IPFS prove legal copyright?</summary>
+        <p class="mt-2 text-sm text-[var(--color-text-muted)] leading-relaxed">
+          No. An IPFS CID only identifies the exact bytes stored. Project Red clearly distinguishes author accounts, content CIDs, optional wallet signatures, optional attestations, and legal copyright.
+        </p>
+      </details>
+
+      <details class="red-surface rounded-xl p-5">
+        <summary class="text-sm font-semibold cursor-pointer">Can I install Project Red on my phone or laptop?</summary>
+        <p class="mt-2 text-sm text-[var(--color-text-muted)] leading-relaxed">
+          Yes. Project Red includes a Progressive Web App manifest and responsive mobile navigation so you can install it directly from supported browsers.
+        </p>
+      </details>
+    </div>
+  </section>
+
+  <%!-- 9. Footer --%>
+  <footer class="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--color-text-subtle)]">
+      <div class="flex items-center gap-2">
+        <img src={~p"/images/logo.svg"} alt="" class="w-5 h-5 rounded" />
+        <span class="font-semibold text-[var(--color-text)]">Project Red</span>
+        <span>· Open, practical social collaboration</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <.link navigate={~p"/sign-in"} class="hover:text-[var(--color-text)]">Sign In</.link>
+        <.link navigate={~p"/sign-up"} class="hover:text-[var(--color-text)]">Sign Up</.link>
+        <.link navigate={~p"/frontman"} class="hover:text-[var(--color-text)]">SDUI Preview</.link>
+      </div>
+    </div>
+  </footer>
+</div>

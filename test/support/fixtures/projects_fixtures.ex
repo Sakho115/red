@@ -1,7 +1,7 @@
-defmodule EngHub.ProjectsFixtures do
+defmodule Red.ProjectsFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Projects` context.
+  entities via the `Red.Projects` context.
   """
 
   @doc """
@@ -17,7 +17,7 @@ defmodule EngHub.ProjectsFixtures do
           description: "some description",
           name: "some name"
         })
-        |> EngHub.Projects.create_project_for_user(owner_id)
+        |> Red.Projects.create_project_for_user(owner_id)
 
       project
     else
@@ -27,7 +27,7 @@ defmodule EngHub.ProjectsFixtures do
           description: "some description",
           name: "some name"
         })
-        |> EngHub.Projects.create_project()
+        |> Red.Projects.create_project()
 
       project
     end
@@ -38,7 +38,7 @@ defmodule EngHub.ProjectsFixtures do
   """
   def project_member_fixture(attrs \\ %{}) do
     project = project_fixture()
-    user = EngHub.IdentityFixtures.user_fixture()
+    user = Red.AccountsFixtures.user_fixture()
 
     {:ok, project_member} =
       attrs
@@ -47,7 +47,7 @@ defmodule EngHub.ProjectsFixtures do
         project_id: project.id,
         user_id: user.id
       })
-      |> EngHub.Projects.create_project_member()
+      |> Red.Projects.create_project_member()
 
     project_member
   end

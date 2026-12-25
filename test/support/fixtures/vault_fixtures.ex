@@ -1,7 +1,7 @@
-defmodule EngHub.VaultFixtures do
+defmodule Red.VaultFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Vault` context.
+  entities via the `Red.Vault` context.
   """
 
   @doc """
@@ -9,8 +9,8 @@ defmodule EngHub.VaultFixtures do
   """
   def file_fixture(attrs \\ %{}) do
     attrs = Map.new(attrs)
-    project_id = Map.get(attrs, :project_id) || EngHub.ProjectsFixtures.project_fixture().id
-    uploader_id = Map.get(attrs, :uploader_id) || EngHub.IdentityFixtures.user_fixture().id
+    project_id = Map.get(attrs, :project_id) || Red.ProjectsFixtures.project_fixture().id
+    uploader_id = Map.get(attrs, :uploader_id) || Red.AccountsFixtures.user_fixture().id
 
     {:ok, file} =
       attrs
@@ -22,7 +22,7 @@ defmodule EngHub.VaultFixtures do
         size: 42,
         storage_path: "some storage_path"
       })
-      |> EngHub.Vault.create_file()
+      |> Red.Vault.create_file()
 
     file
   end
@@ -37,7 +37,7 @@ defmodule EngHub.VaultFixtures do
         storage_path: "some storage_path",
         version_number: 42
       })
-      |> EngHub.Vault.create_file_version()
+      |> Red.Vault.create_file_version()
 
     file_version
   end

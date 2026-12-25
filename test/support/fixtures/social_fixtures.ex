@@ -1,15 +1,15 @@
-defmodule EngHub.SocialFixtures do
+defmodule Red.SocialFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Social` context.
+  entities via the `Red.Social` context.
   """
 
   @doc """
   Generate a follow.
   """
   def follow_fixture(attrs \\ %{}) do
-    follower_id = Map.get(attrs, :follower_id) || EngHub.IdentityFixtures.user_fixture().id
-    following_id = Map.get(attrs, :following_id) || EngHub.IdentityFixtures.user_fixture().id
+    follower_id = Map.get(attrs, :follower_id) || Red.AccountsFixtures.user_fixture().id
+    following_id = Map.get(attrs, :following_id) || Red.AccountsFixtures.user_fixture().id
 
     {:ok, follow} =
       attrs
@@ -17,7 +17,7 @@ defmodule EngHub.SocialFixtures do
         follower_id: follower_id,
         following_id: following_id
       })
-      |> EngHub.Social.create_follow()
+      |> Red.Social.create_follow()
 
     follow
   end

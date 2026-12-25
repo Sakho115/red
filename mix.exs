@@ -1,9 +1,9 @@
-defmodule EngHub.MixProject do
+defmodule Red.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :eng_hub,
+      app: :red,
       version: "0.1.0",
       elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -20,7 +20,7 @@ defmodule EngHub.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {EngHub.Application, []},
+      mod: {Red.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -85,13 +85,14 @@ defmodule EngHub.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind eng_hub", "esbuild eng_hub"],
+      "assets.build": ["compile", "tailwind red", "esbuild red"],
       "assets.deploy": [
-        "tailwind eng_hub --minify",
-        "esbuild eng_hub --minify",
+        "tailwind red --minify",
+        "esbuild red --minify",
         "phx.digest"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
   end
 end
+

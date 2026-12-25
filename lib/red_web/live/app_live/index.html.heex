@@ -1,0 +1,104 @@
+<Layouts.app flash={@flash}>
+<div class="flex h-screen w-screen overflow-hidden bg-[var(--color-bg)] font-sans antialiased text-[15px]">
+  <RedWeb.Sidebar.render
+    current_user={@current_user}
+    active_tab={
+      cond do
+        @current_view_type in [:home, :server_home] -> :home
+        @current_view_type == :threads -> :threads
+        @current_view_type == :projects -> :projects
+        @current_view_type in [:chat, :general_chat, :dms_home] -> :messages
+        true -> :home
+      end
+    }
+  />
+
+  <main class="flex-1 flex flex-col min-w-0 bg-[var(--color-bg)] relative overflow-hidden z-10">
+    <div class="flex-1 flex flex-col min-h-0 relative">
+      <div class="flex-1 min-h-0 relative overflow-y-auto pb-16 md:pb-0">
+        <%= case @current_view_type do %>
+          <% :home -> %>
+            <div class="p-8 text-center">
+              <.link navigate={~p"/"} class="red-btn-primary px-5 py-2.5 text-sm">Go to Home Feed</.link>
+            </div>
+          <% :server_home -> %>
+            <div class="flex-1 flex flex-col items-center justify-center p-12 text-center h-full space-y-3">
+              <h2 class="text-2xl font-bold tracking-tight text-[var(--color-text)]">
+                Welcome to {(@active_server && @active_server.name) || "Community"}
+              </h2>
+              <p class="text-sm text-[var(--color-text-muted)]">
+                {(@active_server && @active_server.description) || "Select a channel to start collaborating."}
+              </p>
+            </div>
+          <% :dms_home -> %>
+            <div class="max-w-3xl mx-auto p-6 space-y-4">
+              <h1 class="text-xl font-bold">Direct Messages</h1>
+              <%= if (@dms || []) == [] do %>
+                <p class="text-sm text-[var(--color-text-muted)]">
+                  No direct messages yet. Visit a member's profile and click Message to start a conversation.
+                </p>
+              <% else %>
+                <div class="space-y-2">
+                  <%= for dm <- @dms do %>
+                    <.link navigate={~p"/dms/#{dm.id}"} class="block red-surface rounded-xl p-4 hover:border-[var(--color-border-strong)]">
+                      <p class="text-sm font-semibold">{dm.name || "Direct message"}</p>
+                    </.link>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          <% type when type in [:chat, :general_chat] -> %>
+            <%= live_render(@socket, RedWeb.ChannelLive.Chat,
+              id: "chat-#{(@active_channel && @active_channel.id) || @active_dm_id || "dm"}",
+              session: %{
+                "channel_id" => (@active_channel && @active_channel.id) || @active_dm_id,
+                "current_user_id" => @current_user.id
+              }
+            ) %>
+          <% :threads -> %>
+            <%= live_render(@socket, RedWeb.ThreadLive.Index,
+              id: "threads-app",
+              session: %{
+                "current_user_id" => @current_user.id,
+                "nested_action" => @nested_action,
+                "nested_params" => @nested_params
+              }
+            ) %>
+          <% :projects -> %>
+            <%= live_render(@socket, RedWeb.ProjectLive.Index,
+              id: "projects-app",
+              session: %{
+                "current_user_id" => @current_user.id,
+                "nested_action" => @nested_action,
+                "nested_params" => @nested_params
+              }
+            ) %>
+          <% _ -> %>
+            <div class="p-8 text-sm text-[var(--color-text-muted)]">Unknown view: {@current_view_type}</div>
+        <% end %>
+      </div>
+    </div>
+  </main>
+
+  <RedWeb.ChatDrawer.render
+    is_open={assigns[:chat_context_open?] || false}
+    context_type={assigns[:chat_context_type] || "thread"}
+    context_id={assigns[:chat_context_id] || ""}
+    current_user={@current_user}
+  />
+
+  <%= if @open_panel do %>
+    <.dynamic_panel panel={@open_panel} />
+  <% end %>
+
+  <%= if @settings_tab do %>
+    <.settings_overlay active_tab={@settings_tab} />
+  <% end %>
+
+  <%= if @active_modal do %>
+    <.dynamic_modal active_modal={@active_modal} />
+  <% end %>
+
+  <RedWeb.DesignSystem.mobile_bottom_nav active_tab={:home} />
+</div>
+</Layouts.app>

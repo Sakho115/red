@@ -24,6 +24,11 @@ erl_crash.dump
 
 # Ignore package tarball (built via "mix hex.build").
 eng_hub-*.tar
+red-*.tar
+
+# Ignore local environment files
+.env
+.env.local
 
 # Ignore assets that are produced by build tools.
 /priv/static/assets/

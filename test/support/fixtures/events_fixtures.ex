@@ -1,7 +1,7 @@
-defmodule EngHub.EventsFixtures do
+defmodule Red.EventsFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Events` context.
+  entities via the `Red.Events` context.
   """
 
   @doc """
@@ -15,7 +15,7 @@ defmodule EngHub.EventsFixtures do
         start_date: ~U[2026-03-15 16:07:00Z],
         title: "some title"
       })
-      |> EngHub.Events.create_hackathon()
+      |> Red.Events.create_hackathon()
 
     hackathon
   end

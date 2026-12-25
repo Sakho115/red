@@ -1,14 +1,14 @@
-defmodule EngHub.TimelineFixtures do
+defmodule Red.Social.TimelineFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Timeline` context.
+  entities via the `Red.Social.Timeline` context.
   """
 
   @doc """
   Generate a post.
   """
   def post_fixture(attrs \\ %{}) do
-    user_id = Map.get(attrs, :user_id) || EngHub.IdentityFixtures.user_fixture().id
+    user_id = Map.get(attrs, :user_id) || Red.AccountsFixtures.user_fixture().id
 
     {:ok, post} =
       attrs
@@ -18,7 +18,7 @@ defmodule EngHub.TimelineFixtures do
         github_url: "some github_url",
         user_id: user_id
       })
-      |> EngHub.Timeline.create_post()
+      |> Red.Social.Timeline.create_post()
 
     post
   end

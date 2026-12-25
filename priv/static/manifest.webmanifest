@@ -1,0 +1,19 @@
+{
+  "name": "Project Red",
+  "short_name": "Red",
+  "description": "A mainstream social and engineering collaboration platform with optional Web3 identity and IPFS ownership.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "/images/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

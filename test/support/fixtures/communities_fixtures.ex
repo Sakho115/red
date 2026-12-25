@@ -1,14 +1,14 @@
-defmodule EngHub.CommunitiesFixtures do
+defmodule Red.CommunitiesFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Communities` context.
+  entities via the `Red.Communities` context.
   """
 
   @doc """
   Generate a server.
   """
   def server_fixture(attrs \\ %{}) do
-    user = EngHub.IdentityFixtures.user_fixture()
+    user = Red.AccountsFixtures.user_fixture()
 
     {:ok, server} =
       attrs
@@ -16,7 +16,7 @@ defmodule EngHub.CommunitiesFixtures do
         name: "some server",
         owner_id: user.id
       })
-      |> EngHub.Communities.create_server(user.id)
+      |> Red.Communities.create_server(user.id)
 
     server
   end
@@ -33,7 +33,7 @@ defmodule EngHub.CommunitiesFixtures do
         name: "some category",
         server_id: server.id
       })
-      |> EngHub.Communities.create_category()
+      |> Red.Communities.create_category()
 
     category
   end
@@ -43,7 +43,7 @@ defmodule EngHub.CommunitiesFixtures do
   """
   def channel_fixture(attrs \\ %{}) do
     category = category_fixture()
-    server = EngHub.Communities.get_server!(category.server_id)
+    server = Red.Communities.get_server!(category.server_id)
 
     {:ok, channel} =
       attrs
@@ -53,7 +53,7 @@ defmodule EngHub.CommunitiesFixtures do
         server_id: server.id,
         category_id: category.id
       })
-      |> EngHub.Communities.create_channel()
+      |> Red.Communities.create_channel()
 
     channel
   end

@@ -1,18 +1,50 @@
-# EngHub
+# Project Red
 
-To start your Phoenix server:
+Project Red is a mainstream social media and engineering collaboration platform built with **Elixir, Phoenix 1.8, LiveView 1.1, PostgreSQL, Tailwind CSS v4, Oban, Phoenix PubSub/Presence, WebAuthn/Passkeys, and optional Web3/IPFS integrations**.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+No crypto wallet or blockchain knowledge is required to use Project Red.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+## Documentation
+- [Static Audit Report](docs/AUDIT.md)
+- [Implementation Plan](docs/IMPLEMENTATION_PLAN.md)
+- [Progress Log](docs/PROGRESS.md)
+- [Environment Variables Example](.env.example)
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+## Architecture
+All active code is consolidated under `lib/red/` and `lib/red_web/`:
+- **Core contexts:** `Accounts`, `Social` (`Timeline`, `Discussions`), `Communities`, `Messaging`, `Projects`, `Vault`, `Events`, `Marketplace`, `Notifications`, `Search`, `Integrations`, `Workers`, `Shared`.
+- **Virtual engines (`lib/red/engines/`):**
+  - `Red.Zade` — control plane, DEFCON, policy enforcement, audit vault, supervised healing.
+  - `Red.Ghost` — Web3 challenge/signature verification boundary and `Req`-based IPFS pinning adapter (returns `:ipfs_not_configured` honestly when unset).
+  - `Red.Keeper` — financial/tipping/escrow interfaces (disabled by default via `ENABLE_KEEPER_FINANCE=false`).
+  - `Red.Oracle` — transparent contribution-based reputation, explainable feed ranking, and rule-based content safety filter.
+  - `Red.Sentinel` — adaptive ETS rate limiting, DB session revocation, live IPFS node probes, threat logging.
+  - `Red.Frontman` — validated server-driven UI (SDUI) schema compiler with strict input/token sanitization.
 
-## Learn more
+## Running Locally (requires Elixir 1.17+, Erlang/OTP 27+, PostgreSQL 16+)
+```bash
+cp .env.example .env
+mix setup
+mix phx.server
+```
+Visit `http://localhost:4000/landing` (public) or `http://localhost:4000` (authenticated).
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://hexdocs.pm/phoenix/overview.html
-* Docs: https://hexdocs.pm/phoenix
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+## CI Verification
+Every push and pull request runs [.github/workflows/elixir.yml](.github/workflows/elixir.yml) with PostgreSQL 16:
+```bash
+mix deps.get
+mix format --check-formatted
+mix compile --warnings-as-errors
+mix assets.setup
+mix assets.build
+mix ecto.create --quiet
+mix ecto.migrate --quiet
+mix test --trace
+mix deps.unlock --check-unused
+```
+
+## Notes
+- Normal social interactions and messages are stored in PostgreSQL. Messages are **not** end-to-end encrypted unless an audited E2EE protocol is later added.
+- IPFS content addressing does not by itself prove legal copyright.
+- Private files are never publicly pinned to IPFS.
+- `Keeper` financial operations remain disabled by default until provider, audit, and legal reviews are complete.

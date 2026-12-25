@@ -1,7 +1,7 @@
-defmodule EngHub.DiscussionsFixtures do
+defmodule Red.Social.DiscussionsFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Discussions` context.
+  entities via the `Red.Social.Discussions` context.
   """
 
   @doc """
@@ -9,8 +9,8 @@ defmodule EngHub.DiscussionsFixtures do
   """
   def thread_fixture(attrs \\ %{}) do
     attrs = Map.new(attrs)
-    project_id = Map.get(attrs, :project_id) || EngHub.ProjectsFixtures.project_fixture().id
-    author_id = Map.get(attrs, :author_id) || EngHub.IdentityFixtures.user_fixture().id
+    project_id = Map.get(attrs, :project_id) || Red.ProjectsFixtures.project_fixture().id
+    author_id = Map.get(attrs, :author_id) || Red.AccountsFixtures.user_fixture().id
 
     {:ok, thread} =
       attrs
@@ -21,7 +21,7 @@ defmodule EngHub.DiscussionsFixtures do
         author_id: author_id,
         title: "some title"
       })
-      |> EngHub.Discussions.create_thread()
+      |> Red.Social.Discussions.create_thread()
 
     thread
   end
@@ -35,7 +35,7 @@ defmodule EngHub.DiscussionsFixtures do
       |> Enum.into(%{
         content: "some content"
       })
-      |> EngHub.Discussions.create_comment()
+      |> Red.Social.Discussions.create_comment()
 
     comment
   end

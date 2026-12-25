@@ -1,0 +1,76 @@
+### Architecture of the Virtual Engines Built So Far
+
+We have designed a **Dual-Engine Architecture** comprising **Frontman** (the Frontend SDUI Engine) and **Ghost** (the Backend Virtual Execution Engine).
+
+```mermaid
+graph TD
+    Client[Browser / Client App] -->|UI Interactions| Frontman[Frontman: Virtual Frontend Engine]
+    Frontman -->|1. Render Schema / AST| FrontmanCache[(ETS / In-Memory Cache)]
+    Frontman -->|2. Dispatch Social Actions| Ghost[Ghost: Virtual Backend Engine]
+    
+    subgraph Ghost [Ghost Virtual Engine]
+        Pipeline[Pipeline Hook Chain] --> Web3State[Web3State: Auth & Token Gates]
+        Pipeline --> StorageBridge[StorageBridge: IPFS CID & Pinning]
+        Pipeline --> EngineExec[Engine: Task Execution]
+        EngineExec --> Worker[Worker: Async GenServer Queue]
+    end
+    
+    Ghost -->|3. PubSub Event Broadcast| Frontman
+```
+
+---
+
+### 1. `Frontman` (Virtual Frontend Engine)
+**Role**: Server-Driven UI (SDUI) compiler and dynamic layout editor.
+
+* **Compiler (`Red.Frontman.Compiler` / `frontman.ts`)**: Takes declarative layout schemas (JSON/Ecto) and compiles them into optimized layout structures.
+* **Registry (`Red.Frontman.Registry`)**: Maps abstract widget definitions (`feed`, `token_gate`, `ipfs_vault`, `chat_pane`) to concrete rendering components.
+* **Cache (`Red.Frontman.Cache`)**: In-memory storage (ETS table in Elixir / Map cache in TS) ensuring sub-millisecond retrieval of pre-compiled UI trees.
+* **CodeEditor (`Red.Frontman.CodeEditor`)**: Allows runtime modification of layout schemas, dynamic template validation (preventing XSS), and CSS custom property (`--red-*`) token generation.
+
+---
+
+### 2. `Ghost` (Virtual Backend Engine)
+**Role**: Event processing pipeline, cryptographic authorization, and Web3 state middleware.
+
+* **Web3State (`Red.Ghost.Web3State`)**: Evaluates EVM wallet signatures (SIWE), WebAuthn Passkeys, and Token Gate entitlement balance rules.
+* **StorageBridge (`Red.Ghost.StorageBridge`)**: Calculates content-addressed IPFS CIDs (SHA-256 hashing) and dispatches decentralized pinning jobs.
+* **Pipeline (`Red.Ghost.Pipeline`)**: A composable middleware filter chain:
+  `Sanitization ➔ Crypto Session Verification ➔ Token Gate Entitlement ➔ IPFS Storage Pinning`.
+* **Engine (`Red.Ghost.Engine`)**: Core execution loop that processes posts, reactions, tip transfers, and publishes real-time events over PubSub.
+* **Worker (`Red.Ghost.Worker`)**: Asynchronous GenServer task queue for non-blocking background calculations (reputation indexing, batch pinning).
+
+---
+
+### Recommended Additional Virtual Engines Needed
+
+To complete the Web3 social media ecosystem, here are the 3 additional virtual engines needed:
+
+```mermaid
+graph LR
+    Frontman[Frontman: UI Engine] <--> Ghost[Ghost: Backend Engine]
+    Ghost <--> Oracle[Oracle: AI & Reputation Engine]
+    Ghost <--> Keeper[Keeper: Tokenomics & Gasless Engine]
+    Ghost <--> Sentinel[Sentinel: Security & Node Engine]
+```
+
+#### 1. `Oracle` (Virtual Intelligence & Reputation Engine)
+* **Purpose**: Dynamic user reputation scoring, Sybil resistance, and algorithmic recommendation feeds.
+* **Core Functions**:
+  * **Trust & Reputation Scoring**: Calculates dynamic user trust based on wallet age, transaction history, and social graph interactions.
+  * **Content Moderation**: Automated AI filtering for spam, bot detection, and malicious link detection.
+  * **Algorithmic Feed Engine**: Generates personalized feeds based on user interests, token holdings, and peer engagement.
+
+#### 2. `Keeper` (Virtual Tokenomics & Smart Contract Engine)
+* **Purpose**: Handles micro-transactions, gasless tipping, creator monetization, and smart contract escrow.
+* **Core Functions**:
+  * **Account Abstraction (ERC-4337)**: Gasless transaction sponsorship so users don't need native crypto to interact.
+  * **Social Monetization**: Handles automated post tipping, creator subscriptions, and NFT-gated access key minting.
+  * **Escrow & Royalties**: Manages multi-sig escrow for decentralized bounty payments and community pools.
+
+#### 3. `Sentinel` (Virtual Security & Real-Time Node Engine)
+* **Purpose**: Threat detection, rate limiting, IPFS node monitoring, and DDoS defense.
+* **Core Functions**:
+  * **Adaptive Rate Limiting**: Prevents bot spam and API abuse dynamically per wallet address / IP address.
+  * **IPFS & Storage Node Health**: Monitors decentralized storage nodes to ensure pinned content stays accessible.
+  * **Emergency Revocation**: Instantly revokes compromised session tokens or malicious passkeys across the network.

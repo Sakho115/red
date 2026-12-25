@@ -1,2 +1,2 @@
 ExUnit.start()
-Ecto.Adapters.SQL.Sandbox.mode(EngHub.Repo, :manual)
+Ecto.Adapters.SQL.Sandbox.mode(Red.Repo, :manual)

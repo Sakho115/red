@@ -1,7 +1,7 @@
-defmodule EngHub.MarketplaceFixtures do
+defmodule Red.MarketplaceFixtures do
   @moduledoc """
   This module defines test helpers for creating
-  entities via the `EngHub.Marketplace` context.
+  entities via the `Red.Marketplace` context.
   """
 
   @doc """
@@ -16,7 +16,7 @@ defmodule EngHub.MarketplaceFixtures do
         status: "some status",
         title: "some title"
       })
-      |> EngHub.Marketplace.create_listing()
+      |> Red.Marketplace.create_listing()
 
     listing
   end
