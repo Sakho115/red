@@ -2,23 +2,15 @@ name: Elixir CI
 
 on:
   push:
-<<<<<<< HEAD
     branches:
       - main
       - master
       - project-red-expansion
-
   pull_request:
     branches:
       - main
       - master
       - project-red-expansion
-
-=======
-    branches: ["main", "master", "project-red-expansion"]
-  pull_request:
-    branches: ["main", "master", "project-red-expansion"]
->>>>>>> d47f1b9 (Add temporary workflow_dispatch mix format workflow)
   workflow_dispatch:
 
 permissions:
