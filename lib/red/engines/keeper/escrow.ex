@@ -6,7 +6,9 @@ defmodule Red.Keeper.Escrow do
 
   alias Red.Keeper.Wallet
 
-  def create_escrow(_depositor, _beneficiary, amount, _release_conditions \\ %{})
+  def create_escrow(depositor, beneficiary, amount, release_conditions \\ %{})
+
+  def create_escrow(_depositor, _beneficiary, amount, _release_conditions)
       when is_number(amount) and amount > 0 do
     if Wallet.enabled?() do
       {:error, :provider_not_configured}

@@ -81,7 +81,7 @@ defmodule RedWeb.ProjectLive.Index do
 
   defp save_project(socket, :projects_edit, project_params) do
     case Projects.update_project(socket.assigns.project, project_params) do
-      {:ok, project} ->
+      {:ok, _project} ->
         {:noreply,
          socket
          |> put_flash(:info, "Project updated successfully")
@@ -95,7 +95,7 @@ defmodule RedWeb.ProjectLive.Index do
   defp save_project(socket, :projects_new, project_params) do
     # create_project_for_user requires an owner_id
     case Projects.create_project_for_user(project_params, socket.assigns.current_user.id) do
-      {:ok, project} ->
+      {:ok, _project} ->
         {:noreply,
          socket
          |> put_flash(:info, "Project created successfully")

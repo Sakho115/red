@@ -84,7 +84,7 @@ defmodule RedWeb.ThreadLive.Index do
 
   defp save_thread(socket, :threads_edit, thread_params) do
     case Discussions.update_thread(socket.assigns.thread, thread_params) do
-      {:ok, thread} ->
+      {:ok, _thread} ->
         # Since AppLive controls the URL, we patch it via the parent or just redirect
         {:noreply,
          socket
@@ -100,7 +100,7 @@ defmodule RedWeb.ThreadLive.Index do
     thread_params = Map.put(thread_params, "author_id", socket.assigns.current_user.id)
 
     case Discussions.create_thread(thread_params) do
-      {:ok, thread} ->
+      {:ok, _thread} ->
         {:noreply,
          socket
          |> put_flash(:info, "Thread created successfully")

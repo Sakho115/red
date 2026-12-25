@@ -49,7 +49,7 @@ defmodule Red.Ghost.Pipeline do
     end
   end
 
-  def verify_crypto_session(action), do: {:error, :unauthenticated}
+  def verify_crypto_session(_action), do: {:error, :unauthenticated}
 
   def pin_if_needed(%{payload: %{"pin_ipfs" => true} = payload} = action) do
     visibility = if Map.get(payload, "visibility") == "private", do: :private, else: :public

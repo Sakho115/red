@@ -60,7 +60,7 @@ defmodule Red.Zade.Commander do
     {:ok, %{command: :rebuild_feed_index, status: :broadcast_sent}}
   end
 
-  defp dispatch(:ban_wallet, %{address: addr} = payload) do
+  defp dispatch(:ban_wallet, %{address: addr}) do
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:ban_wallet, addr})
     {:ok, %{command: :ban_wallet, banned: addr, status: :broadcast_sent}}
   end

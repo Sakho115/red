@@ -2,7 +2,6 @@ defmodule RedWeb.ChannelLive.Project do
   use RedWeb, :live_view
 
   alias Red.Projects
-  alias Red.Communities
 
   @impl true
   def mount(_params, %{"channel_id" => channel_id}, socket) do
