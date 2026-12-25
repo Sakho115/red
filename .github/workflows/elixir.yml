@@ -2,9 +2,18 @@ name: Elixir CI
 
 on:
   push:
-    branches: ["main", "master"]
+    branches:
+      - main
+      - master
+      - project-red-expansion
+
   pull_request:
-    branches: ["main", "master"]
+    branches:
+      - main
+      - master
+      - project-red-expansion
+
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +25,8 @@ concurrency:
 jobs:
   format-and-compile:
     name: Format, Compile, Assets & Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     env:
       MIX_ENV: test
@@ -44,7 +53,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Erlang and Elixir
         uses: erlef/setup-beam@v1
@@ -53,7 +62,7 @@ jobs:
           elixir-version: "1.17.3"
 
       - name: Restore Mix dependencies cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             deps
@@ -63,8 +72,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-mix-
 
-      - name: Restore _build cache
-        uses: actions/cache@v4
+      - name: Restore build cache
+        uses: actions/cache@v5
         with:
           path: _build
           key: ${{ runner.os }}-build-${{ hashFiles('**/mix.lock') }}-${{ hashFiles('mix.exs', 'config/*.exs') }}
