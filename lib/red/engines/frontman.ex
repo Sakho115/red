@@ -12,7 +12,9 @@ defmodule Red.Frontman do
   end
 
   def get_layout_by_slug(slug) when is_binary(slug) do
-    Repo.one(from l in Layout, where: l.slug == ^slug and l.is_active == true, preload: [:widgets])
+    Repo.one(
+      from l in Layout, where: l.slug == ^slug and l.is_active == true, preload: [:widgets]
+    )
   end
 
   def create_layout(attrs \\ %{}) do

@@ -11,7 +11,9 @@ defmodule RedWeb.WalletLive do
   @impl true
   def mount(_params, _session, socket) do
     user = socket.assigns.current_user
-    verifier_configured = not is_nil(Keyword.get(Application.get_env(:red, :web3, []), :signature_verifier))
+
+    verifier_configured =
+      not is_nil(Keyword.get(Application.get_env(:red, :web3, []), :signature_verifier))
 
     {:ok,
      socket
@@ -34,7 +36,8 @@ defmodule RedWeb.WalletLive do
          |> put_flash(:info, "Single-use sign-in challenge generated (expires in 10 minutes).")}
 
       {:error, :invalid_address} ->
-        {:noreply, put_flash(socket, :error, "Enter a valid 0x Ethereum address (42 characters).")}
+        {:noreply,
+         put_flash(socket, :error, "Enter a valid 0x Ethereum address (42 characters).")}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not create authentication challenge.")}
@@ -117,10 +120,16 @@ defmodule RedWeb.WalletLive do
           <section class="red-surface rounded-xl p-5 space-y-4">
             <h2 class="text-base font-semibold">Link a Wallet (Non-Custodial SIWE Challenge)</h2>
             <p class="text-xs text-[var(--color-text-muted)]">
-              Enter your public <code>0x</code> address to create an expiring, single-use message to sign in your wallet app. Never enter a seed phrase or private key.
+              Enter your public <code>0x</code>
+              address to create an expiring, single-use message to sign in your wallet app. Never enter a seed phrase or private key.
             </p>
 
-            <.form for={@challenge_form} id="wallet-challenge-form" phx-submit="create_challenge" class="flex flex-col sm:flex-row gap-2">
+            <.form
+              for={@challenge_form}
+              id="wallet-challenge-form"
+              phx-submit="create_challenge"
+              class="flex flex-col sm:flex-row gap-2"
+            >
               <input
                 type="text"
                 name="challenge[address]"
@@ -135,10 +144,17 @@ defmodule RedWeb.WalletLive do
 
             <%= if @challenge do %>
               <div class="space-y-3 pt-2 border-t border-[var(--color-border)]">
-                <p class="text-xs font-medium text-[var(--color-text-muted)]">Sign this exact message with your wallet:</p>
+                <p class="text-xs font-medium text-[var(--color-text-muted)]">
+                  Sign this exact message with your wallet:
+                </p>
                 <pre class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] text-xs font-mono overflow-x-auto whitespace-pre-wrap">{@challenge.message}</pre>
 
-                <.form for={@verify_form} id="wallet-verify-form" phx-submit="verify_signature" class="space-y-2">
+                <.form
+                  for={@verify_form}
+                  id="wallet-verify-form"
+                  phx-submit="verify_signature"
+                  class="space-y-2"
+                >
                   <input
                     type="text"
                     name="verify[signature]"
@@ -157,8 +173,7 @@ defmodule RedWeb.WalletLive do
           <section class="red-surface rounded-xl p-5 space-y-2">
             <h2 class="text-base font-semibold">IPFS Ownership Distinction</h2>
             <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
-              Project Red distinguishes between content author account, SHA-256 integrity digest, IPFS CID, wallet signature, optional on-chain attestation, and legal copyright. IPFS pinning status on this server:
-              <strong>{if(@ipfs_status.configured?, do: Atom.to_string(@ipfs_status.provider), else: "unconfigured")}</strong>.
+              Project Red distinguishes between content author account, SHA-256 integrity digest, IPFS CID, wallet signature, optional on-chain attestation, and legal copyright. IPFS pinning status on this server: <strong>{if(@ipfs_status.configured?, do: Atom.to_string(@ipfs_status.provider), else: "unconfigured")}</strong>.
             </p>
           </section>
         </div>

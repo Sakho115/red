@@ -23,7 +23,15 @@ defmodule Red.Projects.Task do
 
   def changeset(task, attrs) do
     task
-    |> cast(attrs, [:project_id, :milestone_id, :assignee_id, :title, :description, :status, :priority])
+    |> cast(attrs, [
+      :project_id,
+      :milestone_id,
+      :assignee_id,
+      :title,
+      :description,
+      :status,
+      :priority
+    ])
     |> validate_required([:project_id, :title])
     |> validate_inclusion(:status, ~w(todo in_progress review done))
     |> validate_inclusion(:priority, ~w(low normal high urgent))

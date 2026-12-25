@@ -69,7 +69,10 @@ defmodule RedWeb.ExploreLive do
             subtitle="Discover public communities, open developer projects, and builders to follow."
           >
             <:actions>
-              <.link navigate={~p"/search"} class="red-btn-secondary px-3.5 py-2 text-sm inline-flex items-center gap-1.5">
+              <.link
+                navigate={~p"/search"}
+                class="red-btn-secondary px-3.5 py-2 text-sm inline-flex items-center gap-1.5"
+              >
                 <.icon name="hero-magnifying-glass" class="w-4 h-4" />
                 <span>Global search</span>
               </.link>
@@ -87,7 +90,10 @@ defmodule RedWeb.ExploreLive do
             <% else %>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <%= for server <- @communities do %>
-                  <DesignSystem.community_card server={server} joined={MapSet.member?(@joined_ids, server.id)} />
+                  <DesignSystem.community_card
+                    server={server}
+                    joined={MapSet.member?(@joined_ids, server.id)}
+                  />
                 <% end %>
               </div>
             <% end %>
@@ -96,7 +102,11 @@ defmodule RedWeb.ExploreLive do
           <section class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 class="text-lg font-semibold">Projects</h2>
-              <form id="explore-project-filter" phx-change="filter_projects" class="flex flex-wrap items-center gap-2 text-xs">
+              <form
+                id="explore-project-filter"
+                phx-change="filter_projects"
+                class="flex flex-wrap items-center gap-2 text-xs"
+              >
                 <select name="status" class="red-input !w-auto !py-1.5 !text-xs">
                   <option value="" selected={@status_filter == ""}>All statuses</option>
                   <option value="idea" selected={@status_filter == "idea"}>Idea</option>
@@ -119,7 +129,9 @@ defmodule RedWeb.ExploreLive do
                 description="Create a new project or adjust your filters to see more results."
               >
                 <:action>
-                  <.link navigate={~p"/projects/new"} class="red-btn-primary px-4 py-2 text-sm">Create project</.link>
+                  <.link navigate={~p"/projects/new"} class="red-btn-primary px-4 py-2 text-sm">
+                    Create project
+                  </.link>
                 </:action>
               </DesignSystem.empty_state>
             <% else %>
@@ -144,15 +156,26 @@ defmodule RedWeb.ExploreLive do
                 <%= for dev <- @developers do %>
                   <div class="red-surface rounded-xl p-4 space-y-3">
                     <div class="flex items-center gap-3">
-                      <DesignSystem.avatar src={dev.avatar_url} name={dev.display_name || dev.username} size="md" />
+                      <DesignSystem.avatar
+                        src={dev.avatar_url}
+                        name={dev.display_name || dev.username}
+                        size="md"
+                      />
                       <div class="min-w-0">
-                        <.link navigate={~p"/u/#{dev.username}"} class="text-sm font-semibold hover:underline truncate block">
+                        <.link
+                          navigate={~p"/u/#{dev.username}"}
+                          class="text-sm font-semibold hover:underline truncate block"
+                        >
                           {dev.display_name || dev.username}
                         </.link>
-                        <p class="text-xs text-[var(--color-text-subtle)] truncate">@{dev.username}</p>
+                        <p class="text-xs text-[var(--color-text-subtle)] truncate">
+                          @{dev.username}
+                        </p>
                       </div>
                     </div>
-                    <p class="text-xs text-[var(--color-text-muted)] line-clamp-2">{dev.bio || "Builder on Project Red."}</p>
+                    <p class="text-xs text-[var(--color-text-muted)] line-clamp-2">
+                      {dev.bio || "Builder on Project Red."}
+                    </p>
                     <button
                       type="button"
                       phx-click="follow_user"

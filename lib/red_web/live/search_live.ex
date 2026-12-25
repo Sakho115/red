@@ -51,7 +51,10 @@ defmodule RedWeb.SearchLive do
         <RedWeb.Sidebar.render current_user={@current_user} active_tab={:search} />
 
         <div class="flex-1 min-w-0 max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-          <DesignSystem.page_header title="Search" subtitle="Find people, posts, projects, communities, discussions, and events." />
+          <DesignSystem.page_header
+            title="Search"
+            subtitle="Find people, posts, projects, communities, discussions, and events."
+          />
 
           <form id="global-search-form" phx-submit="search" class="flex gap-2">
             <input
@@ -80,11 +83,22 @@ defmodule RedWeb.SearchLive do
                   <h2 class="text-sm font-semibold">People ({length(@results.users)})</h2>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <%= for user <- @results.users do %>
-                      <.link navigate={~p"/u/#{user.username}"} class="red-surface rounded-xl p-3.5 flex items-center gap-3 hover:border-[var(--color-border-strong)]">
-                        <DesignSystem.avatar src={user.avatar_url} name={user.display_name || user.username} size="sm" />
+                      <.link
+                        navigate={~p"/u/#{user.username}"}
+                        class="red-surface rounded-xl p-3.5 flex items-center gap-3 hover:border-[var(--color-border-strong)]"
+                      >
+                        <DesignSystem.avatar
+                          src={user.avatar_url}
+                          name={user.display_name || user.username}
+                          size="sm"
+                        />
                         <div class="min-w-0">
-                          <p class="text-sm font-medium truncate">{user.display_name || user.username}</p>
-                          <p class="text-xs text-[var(--color-text-subtle)] truncate">@{user.username}</p>
+                          <p class="text-sm font-medium truncate">
+                            {user.display_name || user.username}
+                          </p>
+                          <p class="text-xs text-[var(--color-text-subtle)] truncate">
+                            @{user.username}
+                          </p>
                         </div>
                       </.link>
                     <% end %>
@@ -119,7 +133,11 @@ defmodule RedWeb.SearchLive do
                   <h2 class="text-sm font-semibold">Posts ({length(@results.posts)})</h2>
                   <div class="space-y-3">
                     <%= for post <- @results.posts do %>
-                      <DesignSystem.social_post_card post={post} current_user={@current_user} show_actions={false} />
+                      <DesignSystem.social_post_card
+                        post={post}
+                        current_user={@current_user}
+                        show_actions={false}
+                      />
                     <% end %>
                   </div>
                 </section>
@@ -130,9 +148,14 @@ defmodule RedWeb.SearchLive do
                   <h2 class="text-sm font-semibold">Discussions ({length(@results.threads)})</h2>
                   <div class="space-y-2">
                     <%= for thread <- @results.threads do %>
-                      <.link navigate={~p"/threads/#{thread.id}"} class="block red-surface rounded-xl p-4 hover:border-[var(--color-border-strong)]">
+                      <.link
+                        navigate={~p"/threads/#{thread.id}"}
+                        class="block red-surface rounded-xl p-4 hover:border-[var(--color-border-strong)]"
+                      >
                         <p class="text-sm font-semibold">{thread.title}</p>
-                        <p class="text-xs text-[var(--color-text-muted)] line-clamp-2 mt-1">{thread.content}</p>
+                        <p class="text-xs text-[var(--color-text-muted)] line-clamp-2 mt-1">
+                          {thread.content}
+                        </p>
                       </.link>
                     <% end %>
                   </div>

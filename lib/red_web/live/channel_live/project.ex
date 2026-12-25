@@ -67,7 +67,7 @@ defmodule RedWeb.ChannelLive.Project do
                   <.icon name="hero-chart-bar" class="w-5 h-5 text-secondary" /> Recent Activity
                 </h3>
                 <div class="space-y-4">
-                   <div class="text-base-content/40 italic">Activity stream coming soon.</div>
+                  <div class="text-base-content/40 italic">Activity stream coming soon.</div>
                 </div>
               </div>
             </div>

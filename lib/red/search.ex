@@ -163,7 +163,8 @@ defmodule Red.Search do
     pattern = "%#{String.trim(search_query)}%"
 
     from(t in Thread,
-      where: t.server_id == ^server_id and (ilike(t.title, ^pattern) or ilike(t.content, ^pattern)),
+      where:
+        t.server_id == ^server_id and (ilike(t.title, ^pattern) or ilike(t.content, ^pattern)),
       order_by: [desc: t.inserted_at],
       preload: [:author, :channel],
       limit: 50

@@ -33,8 +33,13 @@ defmodule Red.Repo.Migrations.ProjectRedPlatformExpansion do
       add_if_not_exists :hashtags, {:array, :string}, default: [], null: false
       add_if_not_exists :content_warning, :string
       add_if_not_exists :link_url, :string
-      add_if_not_exists :project_id, references(:projects, on_delete: :nilify_all, type: :binary_id)
-      add_if_not_exists :repost_of_id, references(:posts, on_delete: :nilify_all, type: :binary_id)
+
+      add_if_not_exists :project_id,
+                        references(:projects, on_delete: :nilify_all, type: :binary_id)
+
+      add_if_not_exists :repost_of_id,
+                        references(:posts, on_delete: :nilify_all, type: :binary_id)
+
       add_if_not_exists :quote_of_id, references(:posts, on_delete: :nilify_all, type: :binary_id)
       add_if_not_exists :status, :string, default: "published", null: false
       add_if_not_exists :scheduled_for, :utc_datetime
@@ -219,7 +224,10 @@ defmodule Red.Repo.Migrations.ProjectRedPlatformExpansion do
 
     create_if_not_exists table(:project_milestones, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :title, :string, null: false
       add :description, :text
       add :status, :string, default: "open", null: false
@@ -232,7 +240,10 @@ defmodule Red.Repo.Migrations.ProjectRedPlatformExpansion do
 
     create_if_not_exists table(:project_tasks, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :milestone_id, references(:project_milestones, on_delete: :nilify_all, type: :binary_id)
       add :assignee_id, references(:users, on_delete: :nilify_all, type: :binary_id)
       add :title, :string, null: false
@@ -247,7 +258,10 @@ defmodule Red.Repo.Migrations.ProjectRedPlatformExpansion do
 
     create_if_not_exists table(:collaboration_requests, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :applicant_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
       add :requested_role, :string, default: "contributor", null: false
       add :message, :text
@@ -261,7 +275,10 @@ defmodule Red.Repo.Migrations.ProjectRedPlatformExpansion do
 
     create_if_not_exists table(:project_followers, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :user_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
 
       timestamps(type: :utc_datetime, updated_at: false)
@@ -276,12 +293,17 @@ defmodule Red.Repo.Migrations.ProjectRedPlatformExpansion do
       add_if_not_exists :location, :string
       add_if_not_exists :is_online, :boolean, default: true, null: false
       add_if_not_exists :registration_url, :string
-      add_if_not_exists :organizer_id, references(:users, on_delete: :nilify_all, type: :binary_id)
+
+      add_if_not_exists :organizer_id,
+                        references(:users, on_delete: :nilify_all, type: :binary_id)
     end
 
     create_if_not_exists table(:event_registrations, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :hackathon_id, references(:hackathons, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :hackathon_id, references(:hackathons, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :user_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
 
       timestamps(type: :utc_datetime, updated_at: false)

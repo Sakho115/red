@@ -80,7 +80,10 @@ defmodule Red.Zade.DefconController do
       )
 
       require Logger
-      Logger.warning("[ZADE] DEFCON #{level} — #{@defcon_labels[level] |> Atom.to_string() |> String.upcase()}")
+
+      Logger.warning(
+        "[ZADE] DEFCON #{level} — #{@defcon_labels[level] |> Atom.to_string() |> String.upcase()}"
+      )
     end
 
     {:noreply, %{state | level: level, changed_at: DateTime.utc_now()}}
@@ -92,38 +95,90 @@ defmodule Red.Zade.DefconController do
     # DEFCON 1: Critical Lockdown
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:defcon, 1, :lockdown})
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :ui_mode, :read_only})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :ghost_writes, :disabled})
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :ghost_writes, :disabled}
+    )
+
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:revoke_all_sessions})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :gas_sponsorship, :suspended})
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :gas_sponsorship, :suspended}
+    )
   end
 
   defp broadcast_defcon_protocol(2) do
     # DEFCON 2: High Risk — Economic attack response
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:defcon, 2, :high_risk})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :gas_sponsorship, :suspended})
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :gas_sponsorship, :suspended}
+    )
+
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :tip_queue, :paused})
   end
 
   defp broadcast_defcon_protocol(3) do
     # DEFCON 3: Guarded — Bot flood response
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:defcon, 3, :guarded})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :rate_limit_ceiling, 50})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :min_trust_score, 0.55})
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :rate_limit_ceiling, 50}
+    )
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :min_trust_score, 0.55}
+    )
   end
 
   defp broadcast_defcon_protocol(4) do
     # DEFCON 4: Elevated — Sybil rate rising
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:defcon, 4, :elevated})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :min_trust_score, 0.40})
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :min_trust_score, 0.40}
+    )
   end
 
   defp broadcast_defcon_protocol(5) do
     # DEFCON 5: Nominal — Resume full operations
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:defcon, 5, :nominal})
     Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :ui_mode, :full})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :ghost_writes, :enabled})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :gas_sponsorship, :active})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :rate_limit_ceiling, 100})
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :min_trust_score, 0.15})
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :ghost_writes, :enabled}
+    )
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :gas_sponsorship, :active}
+    )
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :rate_limit_ceiling, 100}
+    )
+
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :min_trust_score, 0.15}
+    )
   end
 end

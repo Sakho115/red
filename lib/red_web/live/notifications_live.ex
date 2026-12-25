@@ -61,13 +61,21 @@ defmodule RedWeb.NotificationsLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="flex min-h-screen w-full pb-16 md:pb-0">
-        <RedWeb.Sidebar.render current_user={@current_user} active_tab={:notifications} unread_count={@unread_count} />
+        <RedWeb.Sidebar.render
+          current_user={@current_user}
+          active_tab={:notifications}
+          unread_count={@unread_count}
+        />
 
         <div class="flex-1 min-w-0 max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-6">
           <DesignSystem.page_header title="Notifications" subtitle={"#{@unread_count} unread"}>
             <:actions>
               <%= if @unread_count > 0 do %>
-                <button type="button" phx-click="mark_all_read" class="red-btn-secondary px-3.5 py-2 text-xs cursor-pointer">
+                <button
+                  type="button"
+                  phx-click="mark_all_read"
+                  class="red-btn-secondary px-3.5 py-2 text-xs cursor-pointer"
+                >
                   Mark all read
                 </button>
               <% end %>

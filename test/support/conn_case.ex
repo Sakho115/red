@@ -25,7 +25,6 @@ defmodule RedWeb.ConnCase do
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 
-
   @doc """
   Logs the given `user` into the `conn`.
   """

@@ -11,7 +11,7 @@ defmodule Red.Integrations.GitHub do
   If an access token is provided, it sets the Authorization header.
   """
   def client(access_token \\ nil) do
-    req = 
+    req =
       Req.new(base_url: @base_url)
       |> Req.Request.put_header("Accept", "application/vnd.github.v3+json")
       |> Req.Request.put_header("X-GitHub-Api-Version", "2022-11-28")
@@ -33,10 +33,10 @@ defmodule Red.Integrations.GitHub do
     |> case do
       {:ok, %{status: 200, body: commits}} when is_list(commits) ->
         {:ok, commits}
-      
+
       {:ok, %{status: status, body: body}} ->
         {:error, "GitHub API error: status #{status}, body: #{inspect(body)}"}
-      
+
       {:error, exception} ->
         {:error, "Request failed: #{inspect(exception)}"}
     end

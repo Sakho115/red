@@ -4,7 +4,9 @@
       <div class="text-center space-y-2">
         <.link navigate={~p"/landing"} class="inline-flex items-center gap-2.5">
           <img src={~p"/images/logo.svg"} alt="Project Red" class="w-9 h-9 rounded-lg" />
-          <span class="text-xl font-bold tracking-tight text-[var(--color-text)]">Project Red</span>
+          <span class="text-xl font-bold tracking-tight text-[var(--color-text)]">
+            Project Red
+          </span>
         </.link>
         <h1 class="text-2xl font-bold tracking-tight text-[var(--color-text)]">Welcome to Red</h1>
         <p class="text-sm text-[var(--color-text-muted)]">
@@ -14,7 +16,12 @@
 
       <div class="red-surface rounded-2xl p-6 sm:p-8 shadow-sm">
         <%= if @step == :email do %>
-          <form id="auth-email-form" phx-submit="submit_email" phx-change="validate" class="space-y-4">
+          <form
+            id="auth-email-form"
+            phx-submit="submit_email"
+            phx-change="validate"
+            class="space-y-4"
+          >
             <div>
               <label for="email" class="block text-sm font-medium text-[var(--color-text)] mb-1">
                 Email Address
@@ -39,7 +46,9 @@
 
             <div class="relative flex items-center py-1">
               <div class="flex-grow border-t border-[var(--color-border)]"></div>
-              <span class="shrink mx-3 text-xs text-[var(--color-text-subtle)] uppercase tracking-wider">or</span>
+              <span class="shrink mx-3 text-xs text-[var(--color-text-subtle)] uppercase tracking-wider">
+                or
+              </span>
               <div class="flex-grow border-t border-[var(--color-border)]"></div>
             </div>
 

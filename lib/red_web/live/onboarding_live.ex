@@ -40,7 +40,12 @@ defmodule RedWeb.OnboardingLive do
   @impl true
   def handle_event("check_username", %{"profile" => %{"username" => username}}, socket) do
     current = socket.assigns.current_user.username
-    status = if username == current or Accounts.username_available?(username), do: :available, else: :taken
+
+    status =
+      if username == current or Accounts.username_available?(username),
+        do: :available,
+        else: :taken
+
     {:noreply, assign(socket, :username_status, status)}
   end
 
@@ -131,21 +136,35 @@ defmodule RedWeb.OnboardingLive do
                 <p class="mt-1 text-xs text-[var(--color-success)]">Username is available</p>
               <% end %>
               <%= if @username_status == :taken do %>
-                <p class="mt-1 text-xs text-[var(--color-danger)]">Username is unavailable or invalid (3-20 alphanumeric/underscore)</p>
+                <p class="mt-1 text-xs text-[var(--color-danger)]">
+                  Username is unavailable or invalid (3-20 alphanumeric/underscore)
+                </p>
               <% end %>
             </div>
             <.input field={@form[:display_name]} type="text" label="Display name" />
           </div>
 
-          <.input field={@form[:bio]} type="textarea" label="Short bio" placeholder="What are you building or interested in?" />
+          <.input
+            field={@form[:bio]}
+            type="textarea"
+            label="Short bio"
+            placeholder="What are you building or interested in?"
+          />
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <.input field={@form[:location]} type="text" label="Location (optional)" />
-            <.input field={@form[:skills]} type="text" label="Skills (comma-separated)" placeholder="Elixir, React, Product Design" />
+            <.input
+              field={@form[:skills]}
+              type="text"
+              label="Skills (comma-separated)"
+              placeholder="Elixir, React, Product Design"
+            />
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-[var(--color-text)] mb-2">Pick interests</label>
+            <label class="block text-sm font-medium text-[var(--color-text)] mb-2">
+              Pick interests
+            </label>
             <div class="flex flex-wrap gap-2">
               <%= for interest <- @suggested_interests do %>
                 <button
@@ -155,8 +174,10 @@ defmodule RedWeb.OnboardingLive do
                   class={[
                     "px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer",
                     if(interest in @selected_interests,
-                      do: "bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/40",
-                      else: "bg-[var(--color-surface-alt)] text-[var(--color-text-muted)] border-[var(--color-border)]"
+                      do:
+                        "bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/40",
+                      else:
+                        "bg-[var(--color-surface-alt)] text-[var(--color-text-muted)] border-[var(--color-border)]"
                     )
                   ]}
                 >
@@ -185,10 +206,18 @@ defmodule RedWeb.OnboardingLive do
               <%= for person <- @suggested_users do %>
                 <div class="red-surface rounded-xl p-4 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
-                    <DesignSystem.avatar src={person.avatar_url} name={person.display_name || person.username} size="sm" />
+                    <DesignSystem.avatar
+                      src={person.avatar_url}
+                      name={person.display_name || person.username}
+                      size="sm"
+                    />
                     <div class="min-w-0">
-                      <p class="text-sm font-medium truncate">{person.display_name || person.username}</p>
-                      <p class="text-xs text-[var(--color-text-subtle)] truncate">@{person.username}</p>
+                      <p class="text-sm font-medium truncate">
+                        {person.display_name || person.username}
+                      </p>
+                      <p class="text-xs text-[var(--color-text-subtle)] truncate">
+                        @{person.username}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -213,7 +242,9 @@ defmodule RedWeb.OnboardingLive do
                 <div class="red-surface rounded-xl p-4 flex items-center justify-between gap-3">
                   <div class="min-w-0">
                     <p class="text-sm font-medium truncate">{server.name}</p>
-                    <p class="text-xs text-[var(--color-text-subtle)] truncate">{server.description || "Public community"}</p>
+                    <p class="text-xs text-[var(--color-text-subtle)] truncate">
+                      {server.description || "Public community"}
+                    </p>
                   </div>
                   <button
                     type="button"

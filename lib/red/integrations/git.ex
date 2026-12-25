@@ -57,7 +57,8 @@ defmodule Red.Integrations.Git do
     cleaned = url |> String.trim() |> String.trim_trailing("/") |> String.trim_trailing(".git")
 
     case URI.parse(cleaned) do
-      %URI{host: host, path: path} when host in ["github.com", "www.github.com"] and is_binary(path) ->
+      %URI{host: host, path: path}
+      when host in ["github.com", "www.github.com"] and is_binary(path) ->
         case path |> String.trim_leading("/") |> String.split("/") do
           [owner, repo | _] when owner != "" and repo != "" -> {:ok, "#{owner}/#{repo}"}
           _ -> {:error, :invalid_repo_url}

@@ -7,6 +7,7 @@ defmodule Red.Shared.Sanitizer do
   Trims leading/trailing whitespaces and replaces HTML tags.
   """
   def sanitize_text(nil), do: ""
+
   def sanitize_text(text) when is_binary(text) do
     text
     |> String.trim()

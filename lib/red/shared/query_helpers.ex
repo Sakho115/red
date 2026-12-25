@@ -16,6 +16,7 @@ defmodule Red.Shared.QueryHelpers do
   """
   def search_field(query, _field, nil), do: query
   def search_field(query, _field, ""), do: query
+
   def search_field(query, field, term) when is_binary(term) do
     search_term = "%#{term}%"
     from q in query, where: ilike(field(q, ^field), ^search_term)

@@ -24,7 +24,15 @@ defmodule Red.Accounts.Wallet do
 
   def changeset(wallet, attrs) do
     wallet
-    |> cast(attrs, [:user_id, :address, :chain_id, :label, :is_primary, :verified_at, :last_signed_at])
+    |> cast(attrs, [
+      :user_id,
+      :address,
+      :chain_id,
+      :label,
+      :is_primary,
+      :verified_at,
+      :last_signed_at
+    ])
     |> validate_required([:user_id, :address])
     |> update_change(:address, &String.downcase(String.trim(&1)))
     |> validate_format(:address, ~r/^0x[0-9a-f]{40}$/, message: "must be a valid 0x EVM address")

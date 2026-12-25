@@ -24,7 +24,17 @@ defmodule Red.Messaging.Message do
   @doc false
   def changeset(message, attrs) do
     message
-    |> cast(attrs, [:content, :user_id, :channel_id, :parent_id, :type, :edited_at, :is_pinned, :attachments, :link_preview])
+    |> cast(attrs, [
+      :content,
+      :user_id,
+      :channel_id,
+      :parent_id,
+      :type,
+      :edited_at,
+      :is_pinned,
+      :attachments,
+      :link_preview
+    ])
     |> validate_required([:content, :user_id, :channel_id])
   end
 end

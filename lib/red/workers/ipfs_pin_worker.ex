@@ -30,7 +30,10 @@ defmodule Red.Workers.IpfsPinWorker do
           "created_at" => DateTime.to_iso8601(post.inserted_at)
         }
 
-        case StorageBridge.pin_content(payload, filename: "post-#{post.id}.json", visibility: :public) do
+        case StorageBridge.pin_content(payload,
+               filename: "post-#{post.id}.json",
+               visibility: :public
+             ) do
           {:ok, %{cid: cid}} ->
             post
             |> Ecto.Changeset.change(%{ipfs_cid: cid, ipfs_pin_status: "pinned"})

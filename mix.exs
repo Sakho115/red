@@ -95,4 +95,3 @@ defmodule Red.MixProject do
     ]
   end
 end
-

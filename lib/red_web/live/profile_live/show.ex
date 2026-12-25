@@ -62,10 +62,17 @@ defmodule RedWeb.ProfileLive.Show do
     if current && current.id != target.id do
       if socket.assigns.following? do
         Social.unfollow_user(current.id, target.id)
-        {:noreply, assign(socket, following?: false, followers_count: max(socket.assigns.followers_count - 1, 0))}
+
+        {:noreply,
+         assign(socket,
+           following?: false,
+           followers_count: max(socket.assigns.followers_count - 1, 0)
+         )}
       else
         Social.follow_user(current.id, target.id)
-        {:noreply, assign(socket, following?: true, followers_count: socket.assigns.followers_count + 1)}
+
+        {:noreply,
+         assign(socket, following?: true, followers_count: socket.assigns.followers_count + 1)}
       end
     else
       {:noreply, socket}
@@ -139,16 +146,37 @@ defmodule RedWeb.ProfileLive.Show do
                   <% end %>
 
                   <%= if @current_user && @current_user.id != @profile_user.id do %>
-                    <button type="button" phx-click="toggle_follow" class={if(@following?, do: "red-btn-secondary px-4 py-2 text-sm cursor-pointer", else: "red-btn-primary px-4 py-2 text-sm cursor-pointer")}>
+                    <button
+                      type="button"
+                      phx-click="toggle_follow"
+                      class={
+                        if(@following?,
+                          do: "red-btn-secondary px-4 py-2 text-sm cursor-pointer",
+                          else: "red-btn-primary px-4 py-2 text-sm cursor-pointer"
+                        )
+                      }
+                    >
                       {if(@following?, do: "Following", else: "Follow")}
                     </button>
-                    <button type="button" phx-click="start_dm" class="red-btn-secondary px-3.5 py-2 text-sm cursor-pointer">
+                    <button
+                      type="button"
+                      phx-click="start_dm"
+                      class="red-btn-secondary px-3.5 py-2 text-sm cursor-pointer"
+                    >
                       Message
                     </button>
-                    <button type="button" phx-click="mute_user" class="red-btn-secondary px-3 py-2 text-xs cursor-pointer">
+                    <button
+                      type="button"
+                      phx-click="mute_user"
+                      class="red-btn-secondary px-3 py-2 text-xs cursor-pointer"
+                    >
                       Mute
                     </button>
-                    <button type="button" phx-click="block_user" class="text-xs font-medium text-[var(--color-danger)] hover:underline px-2 py-2 cursor-pointer">
+                    <button
+                      type="button"
+                      phx-click="block_user"
+                      class="text-xs font-medium text-[var(--color-danger)] hover:underline px-2 py-2 cursor-pointer"
+                    >
                       Block
                     </button>
                   <% end %>
@@ -157,14 +185,18 @@ defmodule RedWeb.ProfileLive.Show do
 
               <div class="mt-4 space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h1 class="text-2xl font-bold tracking-tight">{@profile_user.display_name || @profile_user.username}</h1>
+                  <h1 class="text-2xl font-bold tracking-tight">
+                    {@profile_user.display_name || @profile_user.username}
+                  </h1>
                   <DesignSystem.pill_badge tone="accent">{@reputation.level}</DesignSystem.pill_badge>
                   <DesignSystem.pill_badge>Rep {@reputation.total}</DesignSystem.pill_badge>
                 </div>
                 <p class="text-sm text-[var(--color-text-subtle)]">@{@profile_user.username}</p>
 
                 <%= if @profile_user.bio && @profile_user.bio != "" do %>
-                  <p class="text-sm text-[var(--color-text-muted)] max-w-2xl leading-relaxed pt-1">{@profile_user.bio}</p>
+                  <p class="text-sm text-[var(--color-text-muted)] max-w-2xl leading-relaxed pt-1">
+                    {@profile_user.bio}
+                  </p>
                 <% end %>
 
                 <div class="flex flex-wrap items-center gap-4 pt-2 text-xs text-[var(--color-text-subtle)]">
@@ -175,13 +207,22 @@ defmodule RedWeb.ProfileLive.Show do
                     </span>
                   <% end %>
                   <%= if @profile_user.website && @profile_user.website != "" do %>
-                    <a href={@profile_user.website} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline">
+                    <a
+                      href={@profile_user.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline"
+                    >
                       <.icon name="hero-link" class="w-3.5 h-3.5" />
                       {@profile_user.website}
                     </a>
                   <% end %>
-                  <span><strong class="text-[var(--color-text)]">{@followers_count}</strong> followers</span>
-                  <span><strong class="text-[var(--color-text)]">{@following_count}</strong> following</span>
+                  <span>
+                    <strong class="text-[var(--color-text)]">{@followers_count}</strong> followers
+                  </span>
+                  <span>
+                    <strong class="text-[var(--color-text)]">{@following_count}</strong> following
+                  </span>
                 </div>
 
                 <%= if (@profile_user.skills || []) != [] do %>
@@ -195,7 +236,10 @@ defmodule RedWeb.ProfileLive.Show do
             </div>
           </div>
 
-          <div role="tablist" class="flex items-center gap-1 border-b border-[var(--color-border)] overflow-x-auto">
+          <div
+            role="tablist"
+            class="flex items-center gap-1 border-b border-[var(--color-border)] overflow-x-auto"
+          >
             <%= for {key, label} <- [{:posts, "Posts"}, {:build_logs, "Build Logs"}, {:projects, "Projects"}, {:reputation, "Reputation"}] do %>
               <button
                 type="button"
@@ -219,29 +263,47 @@ defmodule RedWeb.ProfileLive.Show do
           <%= case @active_tab do %>
             <% :posts -> %>
               <%= if @posts == [] do %>
-                <DesignSystem.empty_state icon="hero-newspaper" title="No posts yet" description="Published posts will appear here." />
+                <DesignSystem.empty_state
+                  icon="hero-newspaper"
+                  title="No posts yet"
+                  description="Published posts will appear here."
+                />
               <% else %>
                 <div class="space-y-4">
                   <%= for post <- @posts do %>
-                    <DesignSystem.social_post_card post={post} current_user={@current_user} show_actions={false} />
+                    <DesignSystem.social_post_card
+                      post={post}
+                      current_user={@current_user}
+                      show_actions={false}
+                    />
                   <% end %>
                 </div>
               <% end %>
-
             <% :build_logs -> %>
               <%= if @build_logs == [] do %>
-                <DesignSystem.empty_state icon="hero-wrench-screwdriver" title="No build logs yet" description="Progress updates tagged as Build Logs appear here." />
+                <DesignSystem.empty_state
+                  icon="hero-wrench-screwdriver"
+                  title="No build logs yet"
+                  description="Progress updates tagged as Build Logs appear here."
+                />
               <% else %>
                 <div class="space-y-4">
                   <%= for post <- @build_logs do %>
-                    <DesignSystem.social_post_card post={post} current_user={@current_user} show_actions={false} />
+                    <DesignSystem.social_post_card
+                      post={post}
+                      current_user={@current_user}
+                      show_actions={false}
+                    />
                   <% end %>
                 </div>
               <% end %>
-
             <% :projects -> %>
               <%= if @projects == [] do %>
-                <DesignSystem.empty_state icon="hero-folder" title="No projects yet" description="Projects owned or joined appear here." />
+                <DesignSystem.empty_state
+                  icon="hero-folder"
+                  title="No projects yet"
+                  description="Projects owned or joined appear here."
+                />
               <% else %>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <%= for project <- @projects do %>
@@ -249,7 +311,6 @@ defmodule RedWeb.ProfileLive.Show do
                   <% end %>
                 </div>
               <% end %>
-
             <% :reputation -> %>
               <section class="red-surface rounded-xl p-6 space-y-4">
                 <div>
@@ -261,7 +322,9 @@ defmodule RedWeb.ProfileLive.Show do
                 <dl class="divide-y divide-[var(--color-border)] text-sm">
                   <%= for {factor, points} <- @reputation.factors do %>
                     <div class="py-2.5 flex items-center justify-between">
-                      <dt class="text-[var(--color-text-muted)] capitalize">{factor |> Atom.to_string() |> String.replace("_", " ")}</dt>
+                      <dt class="text-[var(--color-text-muted)] capitalize">
+                        {factor |> Atom.to_string() |> String.replace("_", " ")}
+                      </dt>
                       <dd class="font-semibold text-[var(--color-text)]">+{points} pts</dd>
                     </div>
                   <% end %>

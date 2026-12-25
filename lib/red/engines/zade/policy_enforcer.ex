@@ -36,9 +36,11 @@ defmodule Red.Zade.PolicyEnforcer do
   @doc "Updates a policy key and broadcasts the change to all engines."
   def push(key, value, actor \\ "zade:policy_enforcer") do
     Agent.update(__MODULE__, &Map.put(&1, key, value))
+
     if Process.whereis(Red.PubSub) do
       Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, key, value})
     end
+
     AuditVault.record(:policy_push, :all, %{key: key, value: value}, :success, actor)
     {:ok, %{key: key, value: value}}
   end
@@ -46,9 +48,11 @@ defmodule Red.Zade.PolicyEnforcer do
   @doc "Resets all policies to platform defaults."
   def reset_to_defaults(actor \\ "developer") do
     Agent.update(__MODULE__, fn _ -> @default_policies end)
+
     if Process.whereis(Red.PubSub) do
       Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_reset, @default_policies})
     end
+
     AuditVault.record(:policy_reset, :all, %{reset_to: :defaults}, :success, actor)
     {:ok, :defaults_restored}
   end

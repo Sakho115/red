@@ -70,7 +70,11 @@ defmodule RedWeb.VaultLive do
 
   @impl true
   def render(assigns) do
-    pct = if assigns.quota_bytes > 0, do: min(round(assigns.used_bytes / assigns.quota_bytes * 100), 100), else: 0
+    pct =
+      if assigns.quota_bytes > 0,
+        do: min(round(assigns.used_bytes / assigns.quota_bytes * 100), 100),
+        else: 0
+
     assigns = assign(assigns, :quota_pct, pct)
 
     ~H"""
@@ -94,15 +98,23 @@ defmodule RedWeb.VaultLive do
                 <div class="h-full bg-[var(--color-primary)]" style={"width: #{@quota_pct}%"}></div>
               </div>
               <p class="text-xs text-[var(--color-text-subtle)]">
-                {Float.round(@used_bytes / 1_048_576, 2)} MB of {Float.round(@quota_bytes / 1_048_576, 0)} MB quota
+                {Float.round(@used_bytes / 1_048_576, 2)} MB of {Float.round(
+                  @quota_bytes / 1_048_576,
+                  0
+                )} MB quota
               </p>
             </div>
 
             <div class="red-surface rounded-xl p-5 space-y-1.5">
               <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold">IPFS Pinning Status</span>
-                <DesignSystem.pill_badge tone={if(@ipfs_status.configured?, do: "success", else: "warning")}>
-                  {if(@ipfs_status.configured?, do: Atom.to_string(@ipfs_status.provider), else: "Not configured")}
+                <DesignSystem.pill_badge tone={
+                  if(@ipfs_status.configured?, do: "success", else: "warning")
+                }>
+                  {if(@ipfs_status.configured?,
+                    do: Atom.to_string(@ipfs_status.provider),
+                    else: "Not configured"
+                  )}
                 </DesignSystem.pill_badge>
               </div>
               <p class="text-xs text-[var(--color-text-muted)]">
@@ -133,21 +145,35 @@ defmodule RedWeb.VaultLive do
                     <tr>
                       <td class="px-4 py-3">
                         <p class="font-medium">{file.filename}</p>
-                        <p class="text-xs text-[var(--color-text-subtle)]">{file.mime_type} · {file.size} bytes</p>
+                        <p class="text-xs text-[var(--color-text-subtle)]">
+                          {file.mime_type} · {file.size} bytes
+                        </p>
                       </td>
                       <td class="px-4 py-3 capitalize text-xs">{file.visibility}</td>
                       <td class="px-4 py-3">
-                        <DesignSystem.pill_badge tone={if(file.ipfs_pin_status == "pinned", do: "success", else: "neutral")}>
+                        <DesignSystem.pill_badge tone={
+                          if(file.ipfs_pin_status == "pinned", do: "success", else: "neutral")
+                        }>
                           {file.ipfs_pin_status}
                         </DesignSystem.pill_badge>
                       </td>
                       <td class="px-4 py-3 text-right space-x-2">
                         <%= if file.visibility != "private" do %>
-                          <button type="button" phx-click="pin_file" phx-value-id={file.id} class="text-xs font-medium text-[var(--color-accent)] hover:underline cursor-pointer">
+                          <button
+                            type="button"
+                            phx-click="pin_file"
+                            phx-value-id={file.id}
+                            class="text-xs font-medium text-[var(--color-accent)] hover:underline cursor-pointer"
+                          >
                             Pin to IPFS
                           </button>
                         <% end %>
-                        <button type="button" phx-click="delete_file" phx-value-id={file.id} class="text-xs font-medium text-[var(--color-danger)] hover:underline cursor-pointer">
+                        <button
+                          type="button"
+                          phx-click="delete_file"
+                          phx-value-id={file.id}
+                          class="text-xs font-medium text-[var(--color-danger)] hover:underline cursor-pointer"
+                        >
                           Delete
                         </button>
                       </td>

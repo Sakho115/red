@@ -58,7 +58,11 @@ defmodule RedWeb.MarketplaceLive do
             subtitle="Open-source tools, templates, UI components, and collaboration offers."
           >
             <:actions>
-              <button type="button" phx-click="toggle_form" class="red-btn-primary px-4 py-2 text-sm cursor-pointer">
+              <button
+                type="button"
+                phx-click="toggle_form"
+                class="red-btn-primary px-4 py-2 text-sm cursor-pointer"
+              >
                 Share resource
               </button>
             </:actions>
@@ -69,13 +73,31 @@ defmodule RedWeb.MarketplaceLive do
           </div>
 
           <%= if @show_form do %>
-            <.form for={@form} id="listing-form" phx-submit="create_listing" class="red-surface rounded-xl p-5 space-y-4">
+            <.form
+              for={@form}
+              id="listing-form"
+              phx-submit="create_listing"
+              class="red-surface rounded-xl p-5 space-y-4"
+            >
               <.input field={@form[:title]} type="text" label="Title" required />
               <.input field={@form[:description]} type="textarea" label="Description" required />
-              <.input field={@form[:price_or_exchange]} type="text" label="Terms (e.g. Free / MIT, Collaboration, Exchange)" required />
+              <.input
+                field={@form[:price_or_exchange]}
+                type="text"
+                label="Terms (e.g. Free / MIT, Collaboration, Exchange)"
+                required
+              />
               <div class="flex justify-end gap-2">
-                <button type="button" phx-click="toggle_form" class="red-btn-secondary px-4 py-2 text-sm cursor-pointer">Cancel</button>
-                <button type="submit" class="red-btn-primary px-5 py-2 text-sm cursor-pointer">Publish</button>
+                <button
+                  type="button"
+                  phx-click="toggle_form"
+                  class="red-btn-secondary px-4 py-2 text-sm cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button type="submit" class="red-btn-primary px-5 py-2 text-sm cursor-pointer">
+                  Publish
+                </button>
               </div>
             </.form>
           <% end %>
@@ -95,7 +117,9 @@ defmodule RedWeb.MarketplaceLive do
                     <DesignSystem.pill_badge>{listing.status}</DesignSystem.pill_badge>
                   </div>
                   <p class="text-sm text-[var(--color-text-muted)]">{listing.description}</p>
-                  <p class="text-xs font-medium text-[var(--color-accent)]">{listing.price_or_exchange}</p>
+                  <p class="text-xs font-medium text-[var(--color-accent)]">
+                    {listing.price_or_exchange}
+                  </p>
                 </article>
               <% end %>
             </div>

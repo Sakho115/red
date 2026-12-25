@@ -234,7 +234,9 @@ defmodule RedWeb.ServerComponents do
           </.link>
 
           <div class="pt-3 pb-1 px-1 flex justify-between items-center group/dm">
-            <span class="text-[10px] font-black text-white/20 uppercase tracking-[0.1em]">Direct Messages</span>
+            <span class="text-[10px] font-black text-white/20 uppercase tracking-[0.1em]">
+              Direct Messages
+            </span>
             <button class="text-white/30 hover:text-white opacity-0 group-hover/dm:opacity-100 transition-all">
               <.icon name="hero-plus" class="w-4 h-4" />
             </button>

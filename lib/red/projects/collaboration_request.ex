@@ -22,7 +22,14 @@ defmodule Red.Projects.CollaborationRequest do
 
   def changeset(req, attrs) do
     req
-    |> cast(attrs, [:project_id, :applicant_id, :requested_role, :message, :status, :reviewed_by_id])
+    |> cast(attrs, [
+      :project_id,
+      :applicant_id,
+      :requested_role,
+      :message,
+      :status,
+      :reviewed_by_id
+    ])
     |> validate_required([:project_id, :applicant_id, :requested_role])
     |> validate_inclusion(:requested_role, ~w(admin maintainer contributor viewer))
     |> validate_inclusion(:status, ~w(pending approved rejected))

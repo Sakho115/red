@@ -22,7 +22,9 @@ defmodule RedWeb.AdminLive do
     case Integer.parse(level_str) do
       {level, ""} when level in 1..5 ->
         Zade.trigger_defcon(level)
-        {:noreply, socket |> load_admin_state() |> put_flash(:info, "DEFCON updated to #{level}.")}
+
+        {:noreply,
+         socket |> load_admin_state() |> put_flash(:info, "DEFCON updated to #{level}.")}
 
       _ ->
         {:noreply, socket}
@@ -43,7 +45,9 @@ defmodule RedWeb.AdminLive do
   def handle_event("toggle_policy", %{"key" => "registration_open"}, socket) do
     next = !Zade.get_policy(:registration_open)
     Zade.push_policy(:registration_open, next, socket.assigns.current_user.username)
-    {:noreply, socket |> load_admin_state() |> put_flash(:info, "registration_open set to #{next}.")}
+
+    {:noreply,
+     socket |> load_admin_state() |> put_flash(:info, "registration_open set to #{next}.")}
   end
 
   def handle_event("resolve_report", %{"id" => id, "status" => status}, socket)
@@ -76,9 +80,16 @@ defmodule RedWeb.AdminLive do
         <RedWeb.Sidebar.render current_user={@current_user} active_tab={:admin} />
 
         <div class="flex-1 min-w-0 max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-          <DesignSystem.page_header title="Zade Control Plane" subtitle="Platform stats, engine telemetry, policies, moderation queue, and audit log.">
+          <DesignSystem.page_header
+            title="Zade Control Plane"
+            subtitle="Platform stats, engine telemetry, policies, moderation queue, and audit log."
+          >
             <:actions>
-              <button type="button" phx-click="heal_engines" class="red-btn-secondary px-3.5 py-2 text-xs cursor-pointer">
+              <button
+                type="button"
+                phx-click="heal_engines"
+                class="red-btn-secondary px-3.5 py-2 text-xs cursor-pointer"
+              >
                 Run health scan
               </button>
             </:actions>
@@ -86,16 +97,26 @@ defmodule RedWeb.AdminLive do
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <DesignSystem.stat_card label="Users" value={@stats.users} icon="hero-users" />
-            <DesignSystem.stat_card label="Published Posts" value={@stats.posts} icon="hero-newspaper" />
+            <DesignSystem.stat_card
+              label="Published Posts"
+              value={@stats.posts}
+              icon="hero-newspaper"
+            />
             <DesignSystem.stat_card label="Projects" value={@stats.projects} icon="hero-folder" />
-            <DesignSystem.stat_card label="Communities" value={@stats.communities} icon="hero-user-group" />
+            <DesignSystem.stat_card
+              label="Communities"
+              value={@stats.communities}
+              icon="hero-user-group"
+            />
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section class="red-surface rounded-xl p-5 space-y-4">
               <div class="flex items-center justify-between">
                 <h2 class="text-sm font-semibold">DEFCON Status</h2>
-                <DesignSystem.pill_badge tone={if(@system_status.defcon_level <= 2, do: "danger", else: "success")}>
+                <DesignSystem.pill_badge tone={
+                  if(@system_status.defcon_level <= 2, do: "danger", else: "success")
+                }>
                   Level {@system_status.defcon_level} · {@system_status.defcon_status}
                 </DesignSystem.pill_badge>
               </div>
@@ -120,23 +141,40 @@ defmodule RedWeb.AdminLive do
               <div class="pt-3 border-t border-[var(--color-border)] space-y-2 text-xs">
                 <div class="flex items-center justify-between">
                   <span>Ghost writes</span>
-                  <button type="button" phx-click="toggle_policy" phx-value-key="ghost_writes" class="red-btn-secondary px-2.5 py-1 cursor-pointer">
+                  <button
+                    type="button"
+                    phx-click="toggle_policy"
+                    phx-value-key="ghost_writes"
+                    class="red-btn-secondary px-2.5 py-1 cursor-pointer"
+                  >
                     {@policies.ghost_writes}
                   </button>
                 </div>
                 <div class="flex items-center justify-between">
                   <span>Open registrations</span>
-                  <button type="button" phx-click="toggle_policy" phx-value-key="registration_open" class="red-btn-secondary px-2.5 py-1 cursor-pointer">
+                  <button
+                    type="button"
+                    phx-click="toggle_policy"
+                    phx-value-key="registration_open"
+                    class="red-btn-secondary px-2.5 py-1 cursor-pointer"
+                  >
                     {to_string(@policies.registration_open)}
                   </button>
                 </div>
                 <div class="flex items-center justify-between">
                   <span>IPFS provider</span>
-                  <span>{if(@ipfs_status.configured?, do: Atom.to_string(@ipfs_status.provider), else: "unconfigured")}</span>
+                  <span>
+                    {if(@ipfs_status.configured?,
+                      do: Atom.to_string(@ipfs_status.provider),
+                      else: "unconfigured"
+                    )}
+                  </span>
                 </div>
                 <div class="flex items-center justify-between">
                   <span>Oracle AI moderation</span>
-                  <span>{if(@ai_status.configured?, do: @ai_status.provider, else: "rule-based only")}</span>
+                  <span>
+                    {if(@ai_status.configured?, do: @ai_status.provider, else: "rule-based only")}
+                  </span>
                 </div>
               </div>
             </section>
@@ -147,7 +185,9 @@ defmodule RedWeb.AdminLive do
                 <%= for {engine, metrics} <- @system_status.engines do %>
                   <li class="py-2 flex items-center justify-between">
                     <span class="capitalize font-medium">{engine}</span>
-                    <DesignSystem.pill_badge tone={if(metrics.status == :online, do: "success", else: "neutral")}>
+                    <DesignSystem.pill_badge tone={
+                      if(metrics.status == :online, do: "success", else: "neutral")
+                    }>
                       {metrics.status}
                     </DesignSystem.pill_badge>
                   </li>
@@ -169,10 +209,22 @@ defmodule RedWeb.AdminLive do
                       <p class="text-xs text-[var(--color-text-muted)]">{report.reason}</p>
                     </div>
                     <div class="flex gap-2">
-                      <button type="button" phx-click="resolve_report" phx-value-id={report.id} phx-value-status="resolved" class="red-btn-primary px-3 py-1 text-xs cursor-pointer">
+                      <button
+                        type="button"
+                        phx-click="resolve_report"
+                        phx-value-id={report.id}
+                        phx-value-status="resolved"
+                        class="red-btn-primary px-3 py-1 text-xs cursor-pointer"
+                      >
                         Resolve
                       </button>
-                      <button type="button" phx-click="resolve_report" phx-value-id={report.id} phx-value-status="dismissed" class="red-btn-secondary px-3 py-1 text-xs cursor-pointer">
+                      <button
+                        type="button"
+                        phx-click="resolve_report"
+                        phx-value-id={report.id}
+                        phx-value-status="dismissed"
+                        class="red-btn-secondary px-3 py-1 text-xs cursor-pointer"
+                      >
                         Dismiss
                       </button>
                     </div>

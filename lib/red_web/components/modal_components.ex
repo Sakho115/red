@@ -44,7 +44,9 @@ defmodule RedWeb.ModalComponents do
               <.icon name="hero-plus" class="w-4 h-4" />
             </div>
           </div>
-          <span class="text-[11px] font-black text-white/20 uppercase tracking-[0.2em]">Server Icon</span>
+          <span class="text-[11px] font-black text-white/20 uppercase tracking-[0.2em]">
+            Server Icon
+          </span>
         </div>
 
         <.simple_form for={%{}} as={:server} phx-submit="create_server">

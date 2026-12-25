@@ -283,7 +283,14 @@ defmodule Red.Social.Timeline do
     blocked_ids =
       from(b in Red.Social.UserBlock,
         where: b.blocker_id == ^user_id or b.blocked_id == ^user_id,
-        select: fragment("CASE WHEN ? = ? THEN ? ELSE ? END", b.blocker_id, ^user_id, b.blocked_id, b.blocker_id)
+        select:
+          fragment(
+            "CASE WHEN ? = ? THEN ? ELSE ? END",
+            b.blocker_id,
+            ^user_id,
+            b.blocked_id,
+            b.blocker_id
+          )
       )
       |> Repo.all()
 
@@ -323,10 +330,16 @@ defmodule Red.Social.Timeline do
               select: f.following_id
             )
 
-          from(p in base, where: p.user_id == ^user_id or p.user_id in subquery(following_subquery), order_by: [desc: p.inserted_at, desc: p.id])
+          from(p in base,
+            where: p.user_id == ^user_id or p.user_id in subquery(following_subquery),
+            order_by: [desc: p.inserted_at, desc: p.id]
+          )
 
         :build_logs ->
-          from(p in base, where: p.post_type == "build_log", order_by: [desc: p.inserted_at, desc: p.id])
+          from(p in base,
+            where: p.post_type == "build_log",
+            order_by: [desc: p.inserted_at, desc: p.id]
+          )
 
         :trending ->
           from(p in base,

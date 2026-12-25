@@ -13,14 +13,14 @@ defmodule Red.Zade.TelemetryAggregator do
   @engines [:frontman, :ghost, :oracle, :keeper, :sentinel]
 
   @initial_state Enum.reduce(@engines, %{}, fn engine, acc ->
-    Map.put(acc, engine, %{
-      status: :initializing,
-      memory_mb: 0,
-      queue_length: 0,
-      error_rate: 0,
-      last_seen: nil
-    })
-  end)
+                   Map.put(acc, engine, %{
+                     status: :initializing,
+                     memory_mb: 0,
+                     queue_length: 0,
+                     error_rate: 0,
+                     last_seen: nil
+                   })
+                 end)
 
   # --- Public API ---
 
@@ -65,7 +65,9 @@ defmodule Red.Zade.TelemetryAggregator do
 
   @impl true
   def handle_info({:engine_heartbeat, engine, metrics}, state) when engine in @engines do
-    updated = Map.merge(Map.get(state, engine, %{}), Map.put(metrics, :last_seen, DateTime.utc_now()))
+    updated =
+      Map.merge(Map.get(state, engine, %{}), Map.put(metrics, :last_seen, DateTime.utc_now()))
+
     {:noreply, Map.put(state, engine, updated)}
   end
 

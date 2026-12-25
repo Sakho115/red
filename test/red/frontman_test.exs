@@ -1,7 +1,6 @@
 defmodule Red.FrontmanTest do
   use Red.DataCase
 
-
   alias Red.Frontman
   alias Red.Frontman.{Compiler, Cache}
 

@@ -353,7 +353,9 @@ defmodule Red.Accounts do
         false
 
       true ->
-        not Repo.exists?(from u in User, where: fragment("lower(?)", u.username) == ^String.downcase(trimmed))
+        not Repo.exists?(
+          from u in User, where: fragment("lower(?)", u.username) == ^String.downcase(trimmed)
+        )
     end
   end
 
@@ -387,7 +389,8 @@ defmodule Red.Accounts do
     expiration_timestamp = get_expiration_timestamp()
 
     from(t in UserToken,
-      where: t.user_id == ^user_id and t.type == :session and t.inserted_at > ^expiration_timestamp,
+      where:
+        t.user_id == ^user_id and t.type == :session and t.inserted_at > ^expiration_timestamp,
       order_by: [desc: t.inserted_at],
       select: %{
         id: t.id,
@@ -472,9 +475,18 @@ defmodule Red.Accounts do
       },
       wallets:
         list_wallets(user.id)
-        |> Enum.map(&%{address: &1.address, chain_id: &1.chain_id, label: &1.label, is_primary: &1.is_primary, verified_at: &1.verified_at}),
+        |> Enum.map(
+          &%{
+            address: &1.address,
+            chain_id: &1.chain_id,
+            label: &1.label,
+            is_primary: &1.is_primary,
+            verified_at: &1.verified_at
+          }
+        ),
       exported_at: DateTime.utc_now(:second),
-      notice: "Off-chain data exported from PostgreSQL. Any optional public on-chain attestations remain immutable."
+      notice:
+        "Off-chain data exported from PostgreSQL. Any optional public on-chain attestations remain immutable."
     }
   end
 

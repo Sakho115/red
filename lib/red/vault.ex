@@ -80,7 +80,8 @@ defmodule Red.Vault do
   Validates upload size, extension allowlist, and user storage quota.
   """
   @allowed_extensions ~w(.png .jpg .jpeg .gif .webp .svg .pdf .txt .md .json .csv .zip .ex .exs .js .ts .py .rs .go .stl .step .kicad_pcb)
-  def validate_upload(user_id, filename, size_bytes) when is_binary(filename) and is_integer(size_bytes) do
+  def validate_upload(user_id, filename, size_bytes)
+      when is_binary(filename) and is_integer(size_bytes) do
     cfg = Application.get_env(:red, :uploads, [])
     max_file = Keyword.get(cfg, :max_file_size_bytes, 10_485_760)
     quota = Keyword.get(cfg, :user_quota_bytes, 104_857_600)
@@ -105,7 +106,11 @@ defmodule Red.Vault do
   def enqueue_ipfs_pin(%File{} = file) do
     case Red.Ghost.ipfs_status() do
       %{configured?: false} ->
-        update_file(file, %{ipfs_pin_status: "unconfigured", pin_error: "IPFS provider not configured"})
+        update_file(file, %{
+          ipfs_pin_status: "unconfigured",
+          pin_error: "IPFS provider not configured"
+        })
+
         {:error, :ipfs_not_configured}
 
       %{configured?: true} ->

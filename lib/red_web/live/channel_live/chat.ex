@@ -80,14 +80,14 @@ defmodule RedWeb.ChannelLive.Chat do
         </div>
 
         <div class="ml-auto flex items-center gap-3">
-           <button class="p-1 px-2 text-white/40 hover:text-white transition-colors relative group">
-             <.icon name="hero-bell" class="w-5 h-5" />
-             <span class="premium-tooltip">Notifications</span>
-           </button>
+          <button class="p-1 px-2 text-white/40 hover:text-white transition-colors relative group">
+            <.icon name="hero-bell" class="w-5 h-5" />
+            <span class="premium-tooltip">Notifications</span>
+          </button>
         </div>
       </div>
-
-      <!-- Reply Overlay -->
+      
+    <!-- Reply Overlay -->
       <div
         :if={@replying_to}
         class="absolute bottom-[60px] left-4 right-4 bg-base-200 border border-white/5 rounded-t-lg p-2 flex items-center gap-3 z-30 animate-in slide-in-from-bottom-2 duration-200"
@@ -101,7 +101,10 @@ defmodule RedWeb.ChannelLive.Chat do
             {@replying_to.content}
           </span>
         </div>
-        <button phx-click="cancel_reply" class="p-1 hover:bg-white/5 rounded-full text-white/40 hover:text-white transition-all">
+        <button
+          phx-click="cancel_reply"
+          class="p-1 hover:bg-white/5 rounded-full text-white/40 hover:text-white transition-all"
+        >
           <.icon name="hero-x-mark" class="w-4 h-4" />
         </button>
       </div>
@@ -112,11 +115,14 @@ defmodule RedWeb.ChannelLive.Chat do
         phx-hook="SmartScroll"
         data-at-bottom="true"
       >
-        <div id="chat-messages-skeleton" class="only:flex hidden h-full items-center justify-center p-12">
+        <div
+          id="chat-messages-skeleton"
+          class="only:flex hidden h-full items-center justify-center p-12"
+        >
           <.chat_skeleton />
         </div>
         
-        <!-- Channel Welcome State (Compact) -->
+    <!-- Channel Welcome State (Compact) -->
         <div id="chat-welcome-state" class="px-4 pt-8 pb-3 border-b border-white/[0.04]">
           <div class="w-10 h-10 rounded-[12px] bg-white/5 flex items-center justify-center mb-2">
             <.icon name="hero-hashtag" class="w-6 h-6 text-white/30" />
@@ -125,7 +131,8 @@ defmodule RedWeb.ChannelLive.Chat do
             #{@active_channel.name}
           </h1>
           <p class="text-white/30 text-[13px] leading-snug">
-            Start of <span class="text-white/50 font-semibold">##{@active_channel.name}</span> channel.
+            Start of <span class="text-white/50 font-semibold">##{@active_channel.name}</span>
+            channel.
           </p>
         </div>
 
@@ -147,13 +154,38 @@ defmodule RedWeb.ChannelLive.Chat do
             <div class="absolute right-3 top-0 -translate-y-1/2 invisible group-hover:visible flex items-center message-action-bar rounded-md overflow-hidden z-30 divide-x divide-white/5">
               <div class="flex items-center">
                 <%= for emoji <- ["❤️", "🔥", "👍"] do %>
-                  <button phx-click="toggle_reaction" phx-value-id={message.id} phx-value-emoji={emoji} class="px-1.5 py-1 text-white/50 hover:text-white transition-all"><span class="text-sm">{emoji}</span></button>
+                  <button
+                    phx-click="toggle_reaction"
+                    phx-value-id={message.id}
+                    phx-value-emoji={emoji}
+                    class="px-1.5 py-1 text-white/50 hover:text-white transition-all"
+                  >
+                    <span class="text-sm">{emoji}</span>
+                  </button>
                 <% end %>
               </div>
               <div class="flex items-center">
-                <button phx-click="set_reply" phx-value-id={message.id} class="px-1.5 py-1 text-white/40 hover:text-white transition-all"><.icon name="hero-arrow-uturn-left" class="w-4 h-4" /></button>
-                <button phx-click="edit_message" phx-value-id={message.id} class="px-1.5 py-1 text-white/40 hover:text-white transition-all"><.icon name="hero-pencil" class="w-4 h-4" /></button>
-                <button phx-click="delete_message" phx-value-id={message.id} class="px-1.5 py-1 text-white/40 hover:text-error transition-all"><.icon name="hero-trash" class="w-4 h-4" /></button>
+                <button
+                  phx-click="set_reply"
+                  phx-value-id={message.id}
+                  class="px-1.5 py-1 text-white/40 hover:text-white transition-all"
+                >
+                  <.icon name="hero-arrow-uturn-left" class="w-4 h-4" />
+                </button>
+                <button
+                  phx-click="edit_message"
+                  phx-value-id={message.id}
+                  class="px-1.5 py-1 text-white/40 hover:text-white transition-all"
+                >
+                  <.icon name="hero-pencil" class="w-4 h-4" />
+                </button>
+                <button
+                  phx-click="delete_message"
+                  phx-value-id={message.id}
+                  class="px-1.5 py-1 text-white/40 hover:text-error transition-all"
+                >
+                  <.icon name="hero-trash" class="w-4 h-4" />
+                </button>
               </div>
             </div>
 
@@ -168,44 +200,69 @@ defmodule RedWeb.ChannelLive.Chat do
                 </span>
               </div>
             <% end %>
-            
+
             <div class="flex-1 min-w-0">
-               <%= if !Map.get(message, :continuous?) do %>
-                 <%= if message.parent do %>
-                   <div class="flex items-center gap-1.5 mb-0.5 opacity-60">
-                     <div class="w-1 h-1 rounded-full bg-white/20"></div>
-                     <span class="text-[11px] text-white/50 font-semibold truncate">@{message.parent.user.email |> String.split("@") |> List.first()}</span>
-                     <span class="text-[11px] text-white/20 truncate italic">{message.parent.content}</span>
-                   </div>
-                 <% end %>
-                 <div class="flex items-baseline gap-2 leading-none mb-[3px]">
-                    <span class="text-[14px] font-bold text-white/90 leading-none">{message.user.email |> String.split("@") |> List.first()}</span>
-                    <span class="text-[10px] text-white/20 tabular-nums font-medium">{Calendar.strftime(message.inserted_at, "%I:%M %p")}</span>
-                 </div>
-               <% end %>
+              <%= if !Map.get(message, :continuous?) do %>
+                <%= if message.parent do %>
+                  <div class="flex items-center gap-1.5 mb-0.5 opacity-60">
+                    <div class="w-1 h-1 rounded-full bg-white/20"></div>
+                    <span class="text-[11px] text-white/50 font-semibold truncate">
+                      @{message.parent.user.email |> String.split("@") |> List.first()}
+                    </span>
+                    <span class="text-[11px] text-white/20 truncate italic">
+                      {message.parent.content}
+                    </span>
+                  </div>
+                <% end %>
+                <div class="flex items-baseline gap-2 leading-none mb-[3px]">
+                  <span class="text-[14px] font-bold text-white/90 leading-none">
+                    {message.user.email |> String.split("@") |> List.first()}
+                  </span>
+                  <span class="text-[10px] text-white/20 tabular-nums font-medium">
+                    {Calendar.strftime(message.inserted_at, "%I:%M %p")}
+                  </span>
+                </div>
+              <% end %>
 
-               <%= if @editing_id == to_string(message.id) do %>
-                  <.form for={@edit_form} phx-submit="save_edit" class="mt-1">
-                    <div class="bg-black/20 border border-white/10 rounded-md overflow-hidden flex">
-                      <input type="text" name="content" value={@edit_form[:content].value} class="w-full bg-transparent border-none focus:ring-0 text-[14px] px-2 py-1.5 text-white/90" autofocus />
-                      <div class="px-2 py-1 bg-black/20 flex gap-2">
-                        <button type="submit" class="text-[10px] font-black uppercase tracking-widest text-primary hover:text-white">Save</button>
-                        <button type="button" phx-click="cancel_edit" class="text-[10px] font-black uppercase tracking-widest text-white/20 hover:text-white">Cancel</button>
-                      </div>
+              <%= if @editing_id == to_string(message.id) do %>
+                <.form for={@edit_form} phx-submit="save_edit" class="mt-1">
+                  <div class="bg-black/20 border border-white/10 rounded-md overflow-hidden flex">
+                    <input
+                      type="text"
+                      name="content"
+                      value={@edit_form[:content].value}
+                      class="w-full bg-transparent border-none focus:ring-0 text-[14px] px-2 py-1.5 text-white/90"
+                      autofocus
+                    />
+                    <div class="px-2 py-1 bg-black/20 flex gap-2">
+                      <button
+                        type="submit"
+                        class="text-[10px] font-black uppercase tracking-widest text-primary hover:text-white"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        phx-click="cancel_edit"
+                        class="text-[10px] font-black uppercase tracking-widest text-white/20 hover:text-white"
+                      >
+                        Cancel
+                      </button>
                     </div>
-                  </.form>
-               <% else %>
-                  <p class="text-white/80 text-[14px] leading-[1.4] break-words">{message.content}</p>
-               <% end %>
+                  </div>
+                </.form>
+              <% else %>
+                <p class="text-white/80 text-[14px] leading-[1.4] break-words">{message.content}</p>
+              <% end %>
 
-               <.message_reactions message={message} current_user={@current_user} />
+              <.message_reactions message={message} current_user={@current_user} />
             </div>
           </div>
           <div id={"chat-messages-bottom-padding-#{@active_channel.id}"} class="h-4"></div>
         </div>
       </div>
       
-      <!-- Input Bar -->
+    <!-- Input Bar -->
       <div class="px-4 pb-3 pt-1.5 shrink-0 bg-base-100 border-t border-white/[0.04] z-20">
         <div class="h-4 flex items-center mb-1">
           <%= if map_size(@typing_users) > 0 do %>
@@ -215,11 +272,24 @@ defmodule RedWeb.ChannelLive.Chat do
           <% end %>
         </div>
 
-        <.form for={@form} phx-submit="send_message" phx-change="typing" class="bg-base-300/80 border border-white/[0.06] rounded-lg px-3 flex items-center gap-2 focus-within:border-primary/30 focus-within:bg-base-300 transition-all h-[40px]">
+        <.form
+          for={@form}
+          phx-submit="send_message"
+          phx-change="typing"
+          class="bg-base-300/80 border border-white/[0.06] rounded-lg px-3 flex items-center gap-2 focus-within:border-primary/30 focus-within:bg-base-300 transition-all h-[40px]"
+        >
           <button type="button" class="text-white/20 hover:text-white/60 transition-all shrink-0">
             <.icon name="hero-plus-circle-solid" class="w-5 h-5" />
           </button>
-          <input type="text" name="content" value={@form[:content].value} class="flex-1 bg-transparent border-none focus:ring-0 text-[14px] text-white/80 placeholder:text-white/15" placeholder={"Message ##{@active_channel.name}"} autocomplete="off" phx-focus="typing_started" />
+          <input
+            type="text"
+            name="content"
+            value={@form[:content].value}
+            class="flex-1 bg-transparent border-none focus:ring-0 text-[14px] text-white/80 placeholder:text-white/15"
+            placeholder={"Message ##{@active_channel.name}"}
+            autocomplete="off"
+            phx-focus="typing_started"
+          />
         </.form>
       </div>
     </div>
@@ -243,12 +313,15 @@ defmodule RedWeb.ChannelLive.Chat do
   @impl true
   def handle_event("edit_message", %{"id" => id}, socket) do
     message = Messaging.get_message!(id)
-    {:noreply, assign(socket, editing_id: id, edit_form: to_form(%{"content" => message.content}))}
+
+    {:noreply,
+     assign(socket, editing_id: id, edit_form: to_form(%{"content" => message.content}))}
   end
 
   @impl true
   def handle_event("save_edit", %{"content" => content}, socket) do
     message = Messaging.get_message!(socket.assigns.editing_id)
+
     case Messaging.update_message(message, %{content: content}) do
       {:ok, _} -> {:noreply, assign(socket, editing_id: nil, edit_form: nil)}
       {:error, changeset} -> {:noreply, assign(socket, edit_form: to_form(changeset))}
@@ -299,12 +372,14 @@ defmodule RedWeb.ChannelLive.Chat do
   def handle_event("typing", %{"content" => content}, socket) do
     if connected?(socket) and String.trim(content) != "" do
       user = socket.assigns.current_user
+
       Phoenix.PubSub.broadcast(
         Red.PubSub,
         "typing:#{socket.assigns.active_channel.id}",
         {:typing, {user.id, user.email |> String.split("@") |> List.first()}}
       )
     end
+
     {:noreply, socket}
   end
 
@@ -352,7 +427,9 @@ defmodule RedWeb.ChannelLive.Chat do
       {:noreply, socket}
     else
       Process.send_after(self(), {:stop_typing, user_id}, 3000)
-      {:noreply, assign(socket, typing_users: Map.put(socket.assigns.typing_users, user_id, display_name))}
+
+      {:noreply,
+       assign(socket, typing_users: Map.put(socket.assigns.typing_users, user_id, display_name))}
     end
   end
 
@@ -382,9 +459,11 @@ defmodule RedWeb.ChannelLive.Chat do
             phx-click="toggle_reaction"
             phx-value-id={@message.id}
             phx-value-emoji={emoji}
-            class={["px-1.5 py-0.5 rounded flex items-center gap-1 text-[11px] font-bold transition-all select-none border", 
+            class={[
+              "px-1.5 py-0.5 rounded flex items-center gap-1 text-[11px] font-bold transition-all select-none border",
               user_reacted && "bg-primary/20 border-primary/40 text-primary-content",
-              !user_reacted && "bg-base-300 border-base-content/10 text-base-content/60 hover:bg-base-200"
+              !user_reacted &&
+                "bg-base-300 border-base-content/10 text-base-content/60 hover:bg-base-200"
             ]}
           >
             <span class="text-[13px] translate-y-[-1px]">{emoji}</span>

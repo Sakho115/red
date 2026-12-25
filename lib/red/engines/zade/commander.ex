@@ -71,7 +71,12 @@ defmodule Red.Zade.Commander do
   end
 
   defp dispatch(:set_royalty_split, %{creator: c, platform: p}) when c + p == 100 do
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:commands", {:policy_update, :royalty_split, {c, p}})
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:commands",
+      {:policy_update, :royalty_split, {c, p}}
+    )
+
     {:ok, %{command: :set_royalty_split, creator: c, platform: p, status: :broadcast_sent}}
   end
 

@@ -97,11 +97,11 @@ defmodule Red.Projects do
   def delete_project(%Project{} = project) do
     Repo.transaction(fn ->
       from(m in ProjectMember, where: m.project_id == ^project.id) |> Repo.delete_all()
-      
+
       from(c in Red.Communities.Channel, where: c.project_id == ^project.id)
       |> Repo.all()
       |> Enum.each(&Red.Communities.delete_channel/1)
-      
+
       Repo.delete!(project)
     end)
   end
@@ -276,9 +276,16 @@ defmodule Red.Projects do
         order_by: [desc: p.inserted_at]
       )
 
-    query = if status && status != "", do: from(p in query, where: p.status == ^status), else: query
-    query = if category && category != "", do: from(p in query, where: p.category == ^category), else: query
-    query = if open_only, do: from(p in query, where: p.looking_for_developers == true), else: query
+    query =
+      if status && status != "", do: from(p in query, where: p.status == ^status), else: query
+
+    query =
+      if category && category != "",
+        do: from(p in query, where: p.category == ^category),
+        else: query
+
+    query =
+      if open_only, do: from(p in query, where: p.looking_for_developers == true), else: query
 
     query =
       if is_binary(search) and String.trim(search) != "" do
@@ -312,7 +319,10 @@ defmodule Red.Projects do
   end
 
   def list_milestones(project_id) do
-    from(m in Red.Projects.Milestone, where: m.project_id == ^project_id, order_by: [asc: m.due_date, asc: m.inserted_at])
+    from(m in Red.Projects.Milestone,
+      where: m.project_id == ^project_id,
+      order_by: [asc: m.due_date, asc: m.inserted_at]
+    )
     |> Repo.all()
   end
 
@@ -323,7 +333,11 @@ defmodule Red.Projects do
   end
 
   def list_tasks(project_id) do
-    from(t in Red.Projects.Task, where: t.project_id == ^project_id, preload: [:assignee], order_by: [asc: t.inserted_at])
+    from(t in Red.Projects.Task,
+      where: t.project_id == ^project_id,
+      preload: [:assignee],
+      order_by: [asc: t.inserted_at]
+    )
     |> Repo.all()
   end
 

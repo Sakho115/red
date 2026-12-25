@@ -57,16 +57,28 @@ defmodule RedWeb.EventsLive do
         <RedWeb.Sidebar.render current_user={@current_user} active_tab={:events} />
 
         <div class="flex-1 min-w-0 max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-          <DesignSystem.page_header title="Events" subtitle="Hackathons, workshops, community meetups, and project launches.">
+          <DesignSystem.page_header
+            title="Events"
+            subtitle="Hackathons, workshops, community meetups, and project launches."
+          >
             <:actions>
-              <button type="button" phx-click="toggle_form" class="red-btn-primary px-4 py-2 text-sm cursor-pointer">
+              <button
+                type="button"
+                phx-click="toggle_form"
+                class="red-btn-primary px-4 py-2 text-sm cursor-pointer"
+              >
                 New event
               </button>
             </:actions>
           </DesignSystem.page_header>
 
           <%= if @show_form do %>
-            <.form for={@form} id="event-form" phx-submit="create_event" class="red-surface rounded-xl p-5 space-y-4">
+            <.form
+              for={@form}
+              id="event-form"
+              phx-submit="create_event"
+              class="red-surface rounded-xl p-5 space-y-4"
+            >
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <.input field={@form[:title]} type="text" label="Event title" required />
                 <.input
@@ -88,8 +100,16 @@ defmodule RedWeb.EventsLive do
               </div>
               <.input field={@form[:location]} type="text" label="Location or meeting link" />
               <div class="flex justify-end gap-2">
-                <button type="button" phx-click="toggle_form" class="red-btn-secondary px-4 py-2 text-sm cursor-pointer">Cancel</button>
-                <button type="submit" class="red-btn-primary px-5 py-2 text-sm cursor-pointer">Create</button>
+                <button
+                  type="button"
+                  phx-click="toggle_form"
+                  class="red-btn-secondary px-4 py-2 text-sm cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button type="submit" class="red-btn-primary px-5 py-2 text-sm cursor-pointer">
+                  Create
+                </button>
               </div>
             </.form>
           <% end %>
@@ -106,7 +126,9 @@ defmodule RedWeb.EventsLive do
                 <article class="red-surface rounded-xl p-5 space-y-3">
                   <div class="flex items-start justify-between gap-2">
                     <h2 class="text-base font-semibold">{event.title}</h2>
-                    <DesignSystem.pill_badge tone="accent">{event.event_type || "hackathon"}</DesignSystem.pill_badge>
+                    <DesignSystem.pill_badge tone="accent">
+                      {event.event_type || "hackathon"}
+                    </DesignSystem.pill_badge>
                   </div>
                   <%= if event.description do %>
                     <p class="text-sm text-[var(--color-text-muted)]">{event.description}</p>

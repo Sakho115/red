@@ -76,7 +76,10 @@ defmodule Red.Zade.HealingCore do
           if Process.alive?(pid) do
             []
           else
-            Logger.error("[ZADE HealingCore] Engine #{engine_key} process dead. Initiating recovery...")
+            Logger.error(
+              "[ZADE HealingCore] Engine #{engine_key} process dead. Initiating recovery..."
+            )
+
             heal_engine(worker_mod, engine_key)
             [{:incident, engine_key, :restarted, DateTime.utc_now()}]
           end
@@ -85,7 +88,11 @@ defmodule Red.Zade.HealingCore do
   end
 
   defp heal_engine(worker_mod, engine_key) do
-    Phoenix.PubSub.broadcast(Red.PubSub, "zade:telemetry", {:engine_heartbeat, engine_key, %{status: :degraded}})
+    Phoenix.PubSub.broadcast(
+      Red.PubSub,
+      "zade:telemetry",
+      {:engine_heartbeat, engine_key, %{status: :degraded}}
+    )
 
     case Red.Engines.Supervisor.restart_worker(worker_mod) do
       {:ok, _pid} ->

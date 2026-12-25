@@ -52,7 +52,8 @@ defmodule RedWeb.AppLive.Index do
     |> load_dms()
   end
 
-  defp handle_route_params(socket, view_type, params) when view_type in [:threads, :threads_new, :threads_show, :threads_edit] do
+  defp handle_route_params(socket, view_type, params)
+       when view_type in [:threads, :threads_new, :threads_show, :threads_edit] do
     socket
     |> assign(:active_server_id, nil)
     |> assign(:active_channel_id, nil)
@@ -62,7 +63,8 @@ defmodule RedWeb.AppLive.Index do
     |> load_threads()
   end
 
-  defp handle_route_params(socket, view_type, params) when view_type in [:projects, :projects_new, :projects_show, :projects_edit] do
+  defp handle_route_params(socket, view_type, params)
+       when view_type in [:projects, :projects_new, :projects_show, :projects_edit] do
     socket
     |> assign(:active_server_id, nil)
     |> assign(:active_channel_id, nil)
@@ -97,7 +99,10 @@ defmodule RedWeb.AppLive.Index do
     |> assign(:current_view_type, :server_home)
   end
 
-  defp handle_route_params(socket, :channel, %{"server_id" => server_id, "channel_id" => channel_id}) do
+  defp handle_route_params(socket, :channel, %{
+         "server_id" => server_id,
+         "channel_id" => channel_id
+       }) do
     socket
     |> assign(:active_server_id, server_id)
     |> assign(:active_channel_id, channel_id)
@@ -118,7 +123,7 @@ defmodule RedWeb.AppLive.Index do
   defp parse_panel(_, _), do: nil
 
   # --- Context Loaders ---
-  
+
   defp load_dms(socket) do
     user_id = socket.assigns.current_user.id
     dms = Red.Communities.list_dm_channels(user_id)
@@ -144,12 +149,13 @@ defmodule RedWeb.AppLive.Index do
   defp load_server_context(socket, server_id) do
     # Only reload if it changed
     current_server = socket.assigns.active_server
+
     if current_server && to_string(current_server.id) == server_id do
       socket
     else
       {server, categories} = Communities.get_server_tree(server_id)
       members = Communities.list_server_members(server.id)
-      
+
       socket
       |> assign(:active_server, server)
       |> assign(:categories, categories)
@@ -163,7 +169,7 @@ defmodule RedWeb.AppLive.Index do
     categories = socket.assigns.categories || []
     all_channels = Enum.flat_map(categories, & &1.channels)
     active_channel = Enum.find(all_channels, &(to_string(&1.id) == channel_id))
-    
+
     if active_channel do
       socket
       |> assign(:active_channel, active_channel)
@@ -197,24 +203,24 @@ defmodule RedWeb.AppLive.Index do
   def handle_event("close_panel", _, socket) do
     # Remove panel from URL params via patch
     params = %{} |> Map.put("settings", socket.assigns.settings_tab)
-    
+
     path = current_path(socket, params)
     {:noreply, push_patch(socket, to: path)}
   end
 
   def handle_event("close_settings", _, socket) do
-    params = %{} |> Map.put("panel", (socket.assigns.open_panel && socket.assigns.open_panel.type))
-    
+    params = %{} |> Map.put("panel", socket.assigns.open_panel && socket.assigns.open_panel.type)
+
     path = current_path(socket, params)
     {:noreply, push_patch(socket, to: path)}
   end
 
   def handle_event("open_chat", %{"type" => type, "id" => id}, socket) do
-    {:noreply, 
-      socket
-      |> assign(:chat_context_open?, true)
-      |> assign(:chat_context_type, type)
-      |> assign(:chat_context_id, id)}
+    {:noreply,
+     socket
+     |> assign(:chat_context_open?, true)
+     |> assign(:chat_context_type, type)
+     |> assign(:chat_context_id, id)}
   end
 
   def handle_event("close_chat", _, socket) do
@@ -227,17 +233,20 @@ defmodule RedWeb.AppLive.Index do
       cond do
         socket.assigns.active_channel_id ->
           ~p"/s/#{socket.assigns.active_server_id}/c/#{socket.assigns.active_channel_id}"
+
         socket.assigns.active_server_id ->
           ~p"/s/#{socket.assigns.active_server_id}"
+
         socket.assigns.active_dm_id ->
           ~p"/dms/#{socket.assigns.active_dm_id}"
+
         true ->
           ~p"/"
       end
-    
+
     # filter out nils
     query = params |> Enum.reject(fn {_, v} -> is_nil(v) end) |> URI.encode_query()
-    
+
     if query == "", do: base, else: "#{base}?#{query}"
   end
 end

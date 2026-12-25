@@ -11,7 +11,13 @@ defmodule Red.Sentinel.ThreatLog do
     Logger.warning("[Sentinel Threat] #{type}: #{inspect(details)}")
 
     if Process.whereis(AuditVault) do
-      AuditVault.record(:security_threat, :sentinel, %{type: to_string(type), details: details}, :failed, "sentinel")
+      AuditVault.record(
+        :security_threat,
+        :sentinel,
+        %{type: to_string(type), details: details},
+        :failed,
+        "sentinel"
+      )
     end
 
     {:ok,

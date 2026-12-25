@@ -25,7 +25,10 @@ defmodule RedWeb.HomeLive.Index do
   @impl true
   def render(assigns) do
     ~H"""
-    <.list_placeholder title={"Friends - #{Atom.to_string(@active_tab) |> String.capitalize()}"} type="friends" />
+    <.list_placeholder
+      title={"Friends - #{Atom.to_string(@active_tab) |> String.capitalize()}"}
+      type="friends"
+    />
     """
   end
 end

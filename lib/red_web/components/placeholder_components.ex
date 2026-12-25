@@ -67,7 +67,10 @@ defmodule RedWeb.PlaceholderComponents do
 
   def list_placeholder(assigns) do
     ~H"""
-    <div class="flex-1 flex flex-col h-full bg-base-100 overflow-hidden" style={"opacity: #{@opacity}"}>
+    <div
+      class="flex-1 flex flex-col h-full bg-base-100 overflow-hidden"
+      style={"opacity: #{@opacity}"}
+    >
       <header class="h-12 px-4 flex items-center glass-header shrink-0 z-20">
         <h2 class="font-bold text-[15px] text-white/90">{@title}</h2>
       </header>
@@ -151,7 +154,9 @@ defmodule RedWeb.PlaceholderComponents do
         <div class="p-6 rounded-2xl bg-primary/5 border border-primary/20 flex items-center justify-between group">
           <div class="space-y-1">
             <h4 class="text-white font-bold text-sm">Experimental Feature</h4>
-            <p class="text-[12px] text-white/40">Enable this at your own risk. It might be unstable.</p>
+            <p class="text-[12px] text-white/40">
+              Enable this at your own risk. It might be unstable.
+            </p>
           </div>
           <div class="w-12 h-6 bg-white/10 rounded-full relative p-1 cursor-pointer">
             <div class="w-4 h-4 bg-white/30 rounded-full"></div>

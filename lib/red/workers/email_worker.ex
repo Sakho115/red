@@ -105,7 +105,9 @@ defmodule Red.Workers.EmailWorker do
 
   defp mail_sender do
     cfg = Application.get_env(:red, :mail, [])
-    {Keyword.get(cfg, :from_name, "Project Red"), Keyword.get(cfg, :from_email, "noreply@example.com")}
+
+    {Keyword.get(cfg, :from_name, "Project Red"),
+     Keyword.get(cfg, :from_email, "noreply@example.com")}
   end
 
   defp escape(value) do

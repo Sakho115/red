@@ -41,7 +41,10 @@ defmodule RedWeb.DesignSystem do
     assigns = assign(assigns, size_class: size_class, initial: initial)
 
     ~H"""
-    <div class={["relative inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-alt)] border border-[var(--color-border)] font-semibold text-[var(--color-text)] overflow-hidden", @size_class]}>
+    <div class={[
+      "relative inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-alt)] border border-[var(--color-border)] font-semibold text-[var(--color-text)] overflow-hidden",
+      @size_class
+    ]}>
       <%= if @src && @src != "" do %>
         <img src={@src} alt={@name} class="w-full h-full object-cover" loading="lazy" />
       <% else %>
@@ -61,25 +64,43 @@ defmodule RedWeb.DesignSystem do
   @doc """
   Renders a neutral or semantic pill badge.
   """
-  attr :tone, :string, default: "neutral", values: ~w(neutral primary accent success warning danger)
+  attr :tone, :string,
+    default: "neutral",
+    values: ~w(neutral primary accent success warning danger)
+
   attr :class, :string, default: ""
   slot :inner_block, required: true
 
   def pill_badge(assigns) do
     tone_class =
       case assigns.tone do
-        "primary" -> "bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/20"
-        "accent" -> "bg-[var(--color-accent-soft)] text-[var(--color-accent)] border-[var(--color-accent)]/20"
-        "success" -> "bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-success)]/20"
-        "warning" -> "bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-warning)]/20"
-        "danger" -> "bg-[var(--color-danger-soft)] text-[var(--color-danger)] border-[var(--color-danger)]/20"
-        _ -> "bg-[var(--color-surface-alt)] text-[var(--color-text-muted)] border-[var(--color-border)]"
+        "primary" ->
+          "bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-[var(--color-primary)]/20"
+
+        "accent" ->
+          "bg-[var(--color-accent-soft)] text-[var(--color-accent)] border-[var(--color-accent)]/20"
+
+        "success" ->
+          "bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-success)]/20"
+
+        "warning" ->
+          "bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-warning)]/20"
+
+        "danger" ->
+          "bg-[var(--color-danger-soft)] text-[var(--color-danger)] border-[var(--color-danger)]/20"
+
+        _ ->
+          "bg-[var(--color-surface-alt)] text-[var(--color-text-muted)] border-[var(--color-border)]"
       end
 
     assigns = assign(assigns, :tone_class, tone_class)
 
     ~H"""
-    <span class={["inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border", @tone_class, @class]}>
+    <span class={[
+      "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border",
+      @tone_class,
+      @class
+    ]}>
       {render_slot(@inner_block)}
     </span>
     """
@@ -212,7 +233,10 @@ defmodule RedWeb.DesignSystem do
       )
 
     ~H"""
-    <article id={@id} class="red-surface rounded-xl p-4 sm:p-5 transition-colors hover:border-[var(--color-border-strong)]">
+    <article
+      id={@id}
+      class="red-surface rounded-xl p-4 sm:p-5 transition-colors hover:border-[var(--color-border-strong)]"
+    >
       <div class="flex items-start gap-3">
         <.link navigate={~p"/u/#{@author_handle}"} class="shrink-0">
           <.avatar src={@author_avatar} name={@author_name} size="md" />
@@ -221,7 +245,10 @@ defmodule RedWeb.DesignSystem do
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-              <.link navigate={~p"/u/#{@author_handle}"} class="text-sm font-semibold text-[var(--color-text)] hover:underline truncate">
+              <.link
+                navigate={~p"/u/#{@author_handle}"}
+                class="text-sm font-semibold text-[var(--color-text)] hover:underline truncate"
+              >
                 {@author_name}
               </.link>
               <span class="text-xs text-[var(--color-text-subtle)] truncate">@{@author_handle}</span>
@@ -271,7 +298,10 @@ defmodule RedWeb.DesignSystem do
           <%= if @hashtags != [] do %>
             <div class="mt-2.5 flex flex-wrap gap-1.5">
               <%= for tag <- @hashtags do %>
-                <.link navigate={~p"/search?q=%23#{tag}"} class="text-xs font-medium text-[var(--color-primary)] hover:underline">
+                <.link
+                  navigate={~p"/search?q=%23#{tag}"}
+                  class="text-xs font-medium text-[var(--color-primary)] hover:underline"
+                >
                   #{tag}
                 </.link>
               <% end %>
@@ -352,10 +382,15 @@ defmodule RedWeb.DesignSystem do
     <div class="red-surface rounded-xl p-5 flex flex-col gap-3 hover:border-[var(--color-border-strong)] transition-colors">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <.link navigate={~p"/projects/#{@project.id}"} class="text-base font-semibold text-[var(--color-text)] hover:underline truncate block">
+          <.link
+            navigate={~p"/projects/#{@project.id}"}
+            class="text-base font-semibold text-[var(--color-text)] hover:underline truncate block"
+          >
             {@project.name}
           </.link>
-          <span class="text-xs text-[var(--color-text-subtle)] capitalize">{Map.get(@project, :category, "software")}</span>
+          <span class="text-xs text-[var(--color-text-subtle)] capitalize">
+            {Map.get(@project, :category, "software")}
+          </span>
         </div>
         <.pill_badge tone={status_tone(Map.get(@project, :status, "building"))}>
           {Map.get(@project, :status, "building")}
@@ -394,10 +429,15 @@ defmodule RedWeb.DesignSystem do
       <div class="flex items-center gap-3">
         <.avatar name={@server.name} size="md" />
         <div class="min-w-0 flex-1">
-          <.link navigate={~p"/s/#{@server.id}"} class="text-base font-semibold text-[var(--color-text)] hover:underline truncate block">
+          <.link
+            navigate={~p"/s/#{@server.id}"}
+            class="text-base font-semibold text-[var(--color-text)] hover:underline truncate block"
+          >
             {@server.name}
           </.link>
-          <span class="text-xs text-[var(--color-text-subtle)] capitalize">{@server.visibility} community</span>
+          <span class="text-xs text-[var(--color-text-subtle)] capitalize">
+            {@server.visibility} community
+          </span>
         </div>
       </div>
 
@@ -411,7 +451,12 @@ defmodule RedWeb.DesignSystem do
             Open community
           </.link>
         <% else %>
-          <button type="button" phx-click="join_server" phx-value-id={@server.id} class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer">
+          <button
+            type="button"
+            phx-click="join_server"
+            phx-value-id={@server.id}
+            class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+          >
             Join community
           </button>
         <% end %>
@@ -432,10 +477,30 @@ defmodule RedWeb.DesignSystem do
       class="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-[var(--color-surface)] border-t border-[var(--color-border)] flex items-center justify-around px-2"
     >
       <.mobile_nav_item href={~p"/"} icon="hero-home" label="Home" active={@active_tab == :home} />
-      <.mobile_nav_item href={~p"/explore"} icon="hero-compass" label="Explore" active={@active_tab == :explore} />
-      <.mobile_nav_item href={~p"/projects"} icon="hero-folder" label="Projects" active={@active_tab == :projects} />
-      <.mobile_nav_item href={~p"/dms"} icon="hero-chat-bubble-left-right" label="Chat" active={@active_tab == :messages} />
-      <.mobile_nav_item href={~p"/notifications"} icon="hero-bell" label="Alerts" active={@active_tab == :notifications} />
+      <.mobile_nav_item
+        href={~p"/explore"}
+        icon="hero-compass"
+        label="Explore"
+        active={@active_tab == :explore}
+      />
+      <.mobile_nav_item
+        href={~p"/projects"}
+        icon="hero-folder"
+        label="Projects"
+        active={@active_tab == :projects}
+      />
+      <.mobile_nav_item
+        href={~p"/dms"}
+        icon="hero-chat-bubble-left-right"
+        label="Chat"
+        active={@active_tab == :messages}
+      />
+      <.mobile_nav_item
+        href={~p"/notifications"}
+        icon="hero-bell"
+        label="Alerts"
+        active={@active_tab == :notifications}
+      />
     </nav>
     """
   end

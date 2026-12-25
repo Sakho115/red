@@ -21,7 +21,10 @@ defmodule RedWeb.Frontman.Web3Components do
       <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
         Passwordless sign-in via device passkeys, email OTP, or magic links. Optional EVM wallet linking is available in Settings.
       </p>
-      <.link navigate={~p"/wallet"} class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline">
+      <.link
+        navigate={~p"/wallet"}
+        class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline"
+      >
         Manage identity
       </.link>
     </div>
@@ -62,7 +65,10 @@ defmodule RedWeb.Frontman.Web3Components do
       <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
         Real-time social feed with optional public IPFS pinning for posts and build logs.
       </p>
-      <.link navigate={~p"/"} class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline">
+      <.link
+        navigate={~p"/"}
+        class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline"
+      >
         Open feed
       </.link>
     </div>
@@ -84,13 +90,19 @@ defmodule RedWeb.Frontman.Web3Components do
             else: "bg-[var(--color-warning-soft)] text-[var(--color-warning)]"
           )
         ]}>
-          {if(@ipfs_status.configured?, do: Atom.to_string(@ipfs_status.provider), else: "Not configured")}
+          {if(@ipfs_status.configured?,
+            do: Atom.to_string(@ipfs_status.provider),
+            else: "Not configured"
+          )}
         </span>
       </div>
       <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
         Public files can be pinned to a configured IPFS node or pinning service. Private files remain stored off-IPFS.
       </p>
-      <.link navigate={~p"/vault"} class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline">
+      <.link
+        navigate={~p"/vault"}
+        class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline"
+      >
         Open vault
       </.link>
     </div>
@@ -108,7 +120,10 @@ defmodule RedWeb.Frontman.Web3Components do
       <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
         Live channels and direct messages powered by Phoenix PubSub and Channels. Messages are stored in PostgreSQL (not E2EE).
       </p>
-      <.link navigate={~p"/dms"} class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline">
+      <.link
+        navigate={~p"/dms"}
+        class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline"
+      >
         Open messages
       </.link>
     </div>
@@ -124,7 +139,10 @@ defmodule RedWeb.Frontman.Web3Components do
       <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
         Structured engineering threads with accepted solutions that contribute to transparent reputation scores.
       </p>
-      <.link navigate={~p"/threads"} class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline">
+      <.link
+        navigate={~p"/threads"}
+        class="inline-block text-xs font-medium text-[var(--color-primary)] hover:underline"
+      >
         Browse discussions
       </.link>
     </div>

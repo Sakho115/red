@@ -228,13 +228,20 @@ defmodule RedWeb.FeedLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="flex min-h-screen w-full pb-16 md:pb-0">
-        <RedWeb.Sidebar.render current_user={@current_user} active_tab={:home} unread_count={@unread_count} />
+        <RedWeb.Sidebar.render
+          current_user={@current_user}
+          active_tab={:home}
+          unread_count={@unread_count}
+        />
 
         <div class="flex-1 min-w-0">
           <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
             <%!-- Center Feed Column --%>
             <section class="lg:col-span-8 space-y-5 min-w-0">
-              <DesignSystem.page_header title="Home Feed" subtitle="Updates, build logs, and conversations from your network.">
+              <DesignSystem.page_header
+                title="Home Feed"
+                subtitle="Updates, build logs, and conversations from your network."
+              >
                 <:actions>
                   <button
                     type="button"
@@ -293,11 +300,23 @@ defmodule RedWeb.FeedLive do
                     />
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <.input field={@post_form[:github_url]} type="text" label="Repository / Link URL (optional)" />
-                    <.input field={@post_form[:code_snippet]} type="textarea" label="Code snippet (optional)" />
+                    <.input
+                      field={@post_form[:github_url]}
+                      type="text"
+                      label="Repository / Link URL (optional)"
+                    />
+                    <.input
+                      field={@post_form[:code_snippet]}
+                      type="textarea"
+                      label="Code snippet (optional)"
+                    />
                   </div>
                   <div class="flex justify-end gap-2">
-                    <button type="button" phx-click="toggle_composer" class="red-btn-secondary px-4 py-2 text-sm cursor-pointer">
+                    <button
+                      type="button"
+                      phx-click="toggle_composer"
+                      class="red-btn-secondary px-4 py-2 text-sm cursor-pointer"
+                    >
                       Cancel
                     </button>
                     <button type="submit" class="red-btn-primary px-5 py-2 text-sm cursor-pointer">
@@ -308,7 +327,11 @@ defmodule RedWeb.FeedLive do
               <% end %>
 
               <%!-- Feed Tabs --%>
-              <div role="tablist" aria-label="Feed categories" class="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[var(--color-border)]">
+              <div
+                role="tablist"
+                aria-label="Feed categories"
+                class="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[var(--color-border)]"
+              >
                 <%= for {key, label} <- @tabs do %>
                   <button
                     type="button"
@@ -320,7 +343,8 @@ defmodule RedWeb.FeedLive do
                       "px-3.5 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer",
                       if(@active_tab == key,
                         do: "border-[var(--color-primary)] text-[var(--color-primary)]",
-                        else: "border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                        else:
+                          "border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
                       )
                     ]}
                   >
@@ -331,7 +355,11 @@ defmodule RedWeb.FeedLive do
 
               <div id="feed-posts" phx-update="stream" class="space-y-4">
                 <div :for={{dom_id, post} <- @streams.posts} id={dom_id}>
-                  <DesignSystem.social_post_card id={"post-card-#{post.id}"} post={post} current_user={@current_user} />
+                  <DesignSystem.social_post_card
+                    id={"post-card-#{post.id}"}
+                    post={post}
+                    current_user={@current_user}
+                  />
                 </div>
               </div>
 
@@ -342,7 +370,11 @@ defmodule RedWeb.FeedLive do
                   description="Share your first update or follow builders from Explore to fill your timeline."
                 >
                   <:action>
-                    <button type="button" phx-click="toggle_composer" class="red-btn-primary px-4 py-2 text-sm cursor-pointer">
+                    <button
+                      type="button"
+                      phx-click="toggle_composer"
+                      class="red-btn-primary px-4 py-2 text-sm cursor-pointer"
+                    >
                       Write a post
                     </button>
                     <.link navigate={~p"/explore"} class="red-btn-secondary px-4 py-2 text-sm">
@@ -354,7 +386,11 @@ defmodule RedWeb.FeedLive do
 
               <%= if @next_cursor do %>
                 <div class="pt-2 text-center">
-                  <button type="button" phx-click="load_more" class="red-btn-secondary px-5 py-2 text-sm cursor-pointer">
+                  <button
+                    type="button"
+                    phx-click="load_more"
+                    class="red-btn-secondary px-5 py-2 text-sm cursor-pointer"
+                  >
                     Load more posts
                   </button>
                 </div>
@@ -366,7 +402,9 @@ defmodule RedWeb.FeedLive do
               <div class="red-surface rounded-xl p-5 space-y-3">
                 <h2 class="text-sm font-semibold">Trending Hashtags</h2>
                 <%= if @trending_hashtags == [] do %>
-                  <p class="text-xs text-[var(--color-text-subtle)]">Hashtags from recent public posts will appear here.</p>
+                  <p class="text-xs text-[var(--color-text-subtle)]">
+                    Hashtags from recent public posts will appear here.
+                  </p>
                 <% else %>
                   <div class="flex flex-wrap gap-2">
                     <%= for {tag, count} <- @trending_hashtags do %>
@@ -384,16 +422,29 @@ defmodule RedWeb.FeedLive do
               <div class="red-surface rounded-xl p-5 space-y-3">
                 <h2 class="text-sm font-semibold">Suggested People</h2>
                 <%= if @suggested_users == [] do %>
-                  <p class="text-xs text-[var(--color-text-subtle)]">Invite friends or explore communities to grow your network.</p>
+                  <p class="text-xs text-[var(--color-text-subtle)]">
+                    Invite friends or explore communities to grow your network.
+                  </p>
                 <% else %>
                   <div class="space-y-3">
                     <%= for person <- @suggested_users do %>
                       <div class="flex items-center justify-between gap-2">
-                        <.link navigate={~p"/u/#{person.username}"} class="flex items-center gap-2.5 min-w-0">
-                          <DesignSystem.avatar src={person.avatar_url} name={person.display_name || person.username} size="sm" />
+                        <.link
+                          navigate={~p"/u/#{person.username}"}
+                          class="flex items-center gap-2.5 min-w-0"
+                        >
+                          <DesignSystem.avatar
+                            src={person.avatar_url}
+                            name={person.display_name || person.username}
+                            size="sm"
+                          />
                           <div class="min-w-0">
-                            <p class="text-sm font-medium truncate">{person.display_name || person.username}</p>
-                            <p class="text-xs text-[var(--color-text-subtle)] truncate">@{person.username}</p>
+                            <p class="text-sm font-medium truncate">
+                              {person.display_name || person.username}
+                            </p>
+                            <p class="text-xs text-[var(--color-text-subtle)] truncate">
+                              @{person.username}
+                            </p>
                           </div>
                         </.link>
                         <button
