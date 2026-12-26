@@ -192,6 +192,10 @@ defmodule Red.Social.TimelineTest do
       assert [%{id: draft_id}] = Timeline.list_user_drafts(author.id)
       assert draft_id == scheduled.id
 
+      scheduled
+      |> Ecto.Changeset.change(%{scheduled_for: DateTime.add(DateTime.utc_now(), -5, :second)})
+      |> Red.Repo.update!()
+
       assert :ok =
                Red.Workers.ScheduledPostWorker.perform(%Oban.Job{
                  args: %{"post_id" => scheduled.id}

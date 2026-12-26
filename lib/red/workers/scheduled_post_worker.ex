@@ -14,6 +14,15 @@ defmodule Red.Workers.ScheduledPostWorker do
       nil ->
         {:discard, :post_not_found}
 
+      %Post{status: "scheduled", deleted_at: nil, scheduled_for: %DateTime{} = at} = post ->
+        now = DateTime.utc_now()
+
+        if DateTime.compare(at, now) == :gt do
+          {:snooze, max(DateTime.diff(at, now, :second), 1)}
+        else
+          Timeline.publish_scheduled_post(post)
+        end
+
       %Post{status: "scheduled", deleted_at: nil} = post ->
         Timeline.publish_scheduled_post(post)
 

@@ -528,17 +528,18 @@ defmodule RedWeb.DesignSystem do
                   >
                     Hide
                   </button>
-                  <button
-                    type="button"
-                    phx-click="report_post"
-                    phx-value-id={@post.id}
-                    class="inline-flex items-center gap-1 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
-                    aria-label="Report post"
-                  >
-                    <.icon name="hero-flag" class="w-3.5 h-3.5" />
-                    <span>Report</span>
-                  </button>
                 <% end %>
+
+                <button
+                  type="button"
+                  phx-click="report_post"
+                  phx-value-id={@post.id}
+                  class="inline-flex items-center gap-1 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
+                  aria-label="Report post"
+                >
+                  <.icon name="hero-flag" class="w-3.5 h-3.5" />
+                  <span>Report</span>
+                </button>
               </div>
             </div>
           <% end %>
