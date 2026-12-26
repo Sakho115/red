@@ -177,7 +177,8 @@ defmodule Red.Events do
     pattern = "%#{String.trim(term)}%"
 
     from(h in q,
-      where: ilike(h.title, ^pattern) or ilike(h.description, ^pattern) or ilike(h.location, ^pattern)
+      where:
+        ilike(h.title, ^pattern) or ilike(h.description, ^pattern) or ilike(h.location, ^pattern)
     )
   end
 

@@ -68,7 +68,9 @@ defmodule RedWeb.HackathonLiveTest do
 
       assert html =~ "Download .ics"
 
-      view |> element("button[phx-click='register'][phx-value-id='#{hackathon.id}']") |> render_click()
+      view
+      |> element("button[phx-click='register'][phx-value-id='#{hackathon.id}']")
+      |> render_click()
 
       assert view
              |> element("button[phx-click='unregister'][phx-value-id='#{hackathon.id}']")

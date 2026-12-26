@@ -156,7 +156,8 @@ defmodule RedWeb.EventsLive do
                   "px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors",
                   if(@filters["event_type"] == key,
                     do: "bg-[var(--color-primary)] text-white",
-                    else: "bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]"
+                    else:
+                      "bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]"
                   )
                 ]}
               >

@@ -556,7 +556,10 @@ defmodule RedWeb.ThreadLive.Index do
                             class="red-input text-xs py-1.5 px-3 w-full"
                           />
                           <div class="flex gap-2">
-                            <button type="submit" class="red-btn-primary px-3 py-1 text-xs cursor-pointer">
+                            <button
+                              type="submit"
+                              class="red-btn-primary px-3 py-1 text-xs cursor-pointer"
+                            >
                               Send Reply
                             </button>
                             <button
@@ -768,7 +771,11 @@ defmodule RedWeb.ThreadLive.Index do
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <.input field={@form[:code_language]} type="text" label="Code language (optional)" />
                   <div class="sm:col-span-2">
-                    <.input field={@form[:code_snippet]} type="textarea" label="Code snippet (optional)" />
+                    <.input
+                      field={@form[:code_snippet]}
+                      type="textarea"
+                      label="Code snippet (optional)"
+                    />
                   </div>
                 </div>
 

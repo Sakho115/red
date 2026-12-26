@@ -60,12 +60,16 @@ defmodule RedWeb.MarketplaceLive do
 
   def handle_event("filter_listings", %{"filters" => filter_params}, socket) do
     merged = Map.merge(socket.assigns.filters, filter_params)
-    {:noreply, socket |> assign(:filters, merged) |> reload_listings(socket.assigns.current_user.id, merged)}
+
+    {:noreply,
+     socket |> assign(:filters, merged) |> reload_listings(socket.assigns.current_user.id, merged)}
   end
 
   def handle_event("select_category", %{"category" => cat}, socket) do
     merged = Map.put(socket.assigns.filters, "category", cat)
-    {:noreply, socket |> assign(:filters, merged) |> reload_listings(socket.assigns.current_user.id, merged)}
+
+    {:noreply,
+     socket |> assign(:filters, merged) |> reload_listings(socket.assigns.current_user.id, merged)}
   end
 
   def handle_event("create_listing", %{"listing" => params}, socket) do
@@ -126,7 +130,10 @@ defmodule RedWeb.MarketplaceLive do
         {:noreply,
          socket
          |> assign(:active_apply_id, nil)
-         |> assign(:apply_form, to_form(%{"message" => "", "portfolio_url" => ""}, as: :application))
+         |> assign(
+           :apply_form,
+           to_form(%{"message" => "", "portfolio_url" => ""}, as: :application)
+         )
          |> reload_listings(user.id, socket.assigns.filters)
          |> put_flash(:info, "Application / interest submitted.")}
 
@@ -137,7 +144,12 @@ defmodule RedWeb.MarketplaceLive do
         {:noreply, put_flash(socket, :error, "This opportunity has expired.")}
 
       {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Please write an introduction message (already applied or invalid).")}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "Please write an introduction message (already applied or invalid)."
+         )}
     end
   end
 
@@ -177,7 +189,8 @@ defmodule RedWeb.MarketplaceLive do
     end
   end
 
-  defp maybe_parse_expires_at(%{"expires_at" => val} = params) when is_binary(val) and val != "" do
+  defp maybe_parse_expires_at(%{"expires_at" => val} = params)
+       when is_binary(val) and val != "" do
     case Date.from_iso8601(val) do
       {:ok, d} ->
         Map.put(params, "expires_at", DateTime.new!(d, ~T[23:59:59], "Etc/UTC"))
@@ -248,7 +261,8 @@ defmodule RedWeb.MarketplaceLive do
                   "px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors",
                   if(@filters["category"] == key,
                     do: "bg-[var(--color-primary)] text-white",
-                    else: "bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]"
+                    else:
+                      "bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]"
                   )
                 ]}
               >
@@ -489,7 +503,10 @@ defmodule RedWeb.MarketplaceLive do
                           placeholder="Describe scam/spam concern..."
                           class="red-input text-xs py-1 px-2.5 flex-1"
                         />
-                        <button type="submit" class="red-btn-primary px-2.5 py-1 text-xs cursor-pointer">
+                        <button
+                          type="submit"
+                          class="red-btn-primary px-2.5 py-1 text-xs cursor-pointer"
+                        >
                           Send
                         </button>
                       </.form>

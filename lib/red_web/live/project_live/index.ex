@@ -250,7 +250,8 @@ defmodule RedWeb.ProjectLive.Index do
 
     case Projects.toggle_bookmark_project(project.id, user.id) do
       {:ok, _} ->
-        {:noreply, assign(socket, :bookmarked?, Projects.bookmarked_project?(project.id, user.id))}
+        {:noreply,
+         assign(socket, :bookmarked?, Projects.bookmarked_project?(project.id, user.id))}
 
       _ ->
         {:noreply, socket}
@@ -355,7 +356,11 @@ defmodule RedWeb.ProjectLive.Index do
     end
   end
 
-  def handle_event("invite_contributor", %{"invite" => %{"username" => uname, "role" => role}}, socket) do
+  def handle_event(
+        "invite_contributor",
+        %{"invite" => %{"username" => uname, "role" => role}},
+        socket
+      ) do
     project = socket.assigns.project
     user = socket.assigns.current_user
 
@@ -603,8 +608,12 @@ defmodule RedWeb.ProjectLive.Index do
                 </div>
 
                 <div class="flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)] pt-2 border-t border-[var(--color-border)]">
-                  <span>Category: <strong class="text-[var(--color-text)]">{@project.category}</strong></span>
-                  <span>License: <strong class="text-[var(--color-text)]">{@project.license}</strong></span>
+                  <span>
+                    Category: <strong class="text-[var(--color-text)]">{@project.category}</strong>
+                  </span>
+                  <span>
+                    License: <strong class="text-[var(--color-text)]">{@project.license}</strong>
+                  </span>
                   <%= if @project.repo_url do %>
                     <a
                       href={@project.repo_url}
@@ -654,7 +663,8 @@ defmodule RedWeb.ProjectLive.Index do
                       "px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors",
                       if(@active_tab == key,
                         do: "bg-[var(--color-primary)] text-white",
-                        else: "bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]"
+                        else:
+                          "bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]"
                       )
                     ]}
                   >
@@ -687,7 +697,10 @@ defmodule RedWeb.ProjectLive.Index do
                               placeholder="Share details with contributors and followers..."
                             />
                             <div class="flex justify-end">
-                              <button type="submit" class="red-btn-primary px-3.5 py-1.5 text-xs cursor-pointer">
+                              <button
+                                type="submit"
+                                class="red-btn-primary px-3.5 py-1.5 text-xs cursor-pointer"
+                              >
                                 Publish Announcement
                               </button>
                             </div>
@@ -705,7 +718,10 @@ defmodule RedWeb.ProjectLive.Index do
                                 <div class="flex items-center justify-between gap-2">
                                   <h3 class="text-sm font-semibold">{ann.title}</h3>
                                   <span class="text-[11px] text-[var(--color-text-subtle)]">
-                                    @{ann.author.username} · {Calendar.strftime(ann.inserted_at, "%b %d, %Y")}
+                                    @{ann.author.username} · {Calendar.strftime(
+                                      ann.inserted_at,
+                                      "%b %d, %Y"
+                                    )}
                                   </span>
                                 </div>
                                 <p class="text-xs text-[var(--color-text-muted)] whitespace-pre-wrap">
@@ -782,7 +798,9 @@ defmodule RedWeb.ProjectLive.Index do
                           </span>
                           <div class="flex flex-wrap gap-1.5">
                             <%= if (@project.tech_stack || []) == [] do %>
-                              <span class="text-xs text-[var(--color-text-subtle)]">None specified</span>
+                              <span class="text-xs text-[var(--color-text-subtle)]">
+                                None specified
+                              </span>
                             <% else %>
                               <%= for tech <- @project.tech_stack do %>
                                 <DesignSystem.pill_badge>{tech}</DesignSystem.pill_badge>
@@ -797,10 +815,14 @@ defmodule RedWeb.ProjectLive.Index do
                           </span>
                           <div class="flex flex-wrap gap-1.5">
                             <%= if (@project.required_skills || []) == [] do %>
-                              <span class="text-xs text-[var(--color-text-subtle)]">General contributors</span>
+                              <span class="text-xs text-[var(--color-text-subtle)]">
+                                General contributors
+                              </span>
                             <% else %>
                               <%= for skill <- @project.required_skills do %>
-                                <DesignSystem.pill_badge tone="primary">{skill}</DesignSystem.pill_badge>
+                                <DesignSystem.pill_badge tone="primary">
+                                  {skill}
+                                </DesignSystem.pill_badge>
                               <% end %>
                             <% end %>
                           </div>
@@ -808,7 +830,6 @@ defmodule RedWeb.ProjectLive.Index do
                       </section>
                     </aside>
                   </div>
-
                 <% @active_tab == "tasks" -> %>
                   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <section class="red-surface rounded-xl p-5 space-y-4">
@@ -820,17 +841,30 @@ defmodule RedWeb.ProjectLive.Index do
                           phx-submit="create_milestone"
                           class="space-y-2.5 bg-[var(--color-surface-alt)] p-3 rounded-lg border border-[var(--color-border)]"
                         >
-                          <.input field={@milestone_form[:title]} type="text" placeholder="v0.2 Beta Release" />
-                          <.input field={@milestone_form[:description]} type="text" placeholder="Goal & scope" />
+                          <.input
+                            field={@milestone_form[:title]}
+                            type="text"
+                            placeholder="v0.2 Beta Release"
+                          />
+                          <.input
+                            field={@milestone_form[:description]}
+                            type="text"
+                            placeholder="Goal & scope"
+                          />
                           <.input field={@milestone_form[:due_date]} type="date" label="Due date" />
-                          <button type="submit" class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer">
+                          <button
+                            type="submit"
+                            class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                          >
                             Add Milestone
                           </button>
                         </.form>
                       <% end %>
 
                       <%= if @milestones == [] do %>
-                        <p class="text-xs text-[var(--color-text-subtle)]">No milestones defined yet.</p>
+                        <p class="text-xs text-[var(--color-text-subtle)]">
+                          No milestones defined yet.
+                        </p>
                       <% else %>
                         <div class="space-y-2.5">
                           <%= for m <- @milestones do %>
@@ -884,10 +918,15 @@ defmodule RedWeb.ProjectLive.Index do
                               field={@task_form[:milestone_id]}
                               type="select"
                               label="Milestone"
-                              options={[{"No milestone", ""} | Enum.map(@milestones, &{&1.title, &1.id})]}
+                              options={[
+                                {"No milestone", ""} | Enum.map(@milestones, &{&1.title, &1.id})
+                              ]}
                             />
                           <% end %>
-                          <button type="submit" class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer">
+                          <button
+                            type="submit"
+                            class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                          >
                             Add Task
                           </button>
                         </.form>
@@ -902,8 +941,12 @@ defmodule RedWeb.ProjectLive.Index do
                               <div class="flex items-center justify-between gap-2">
                                 <span class="text-sm font-medium">{t.title}</span>
                                 <div class="flex gap-1.5">
-                                  <DesignSystem.pill_badge tone="accent">{t.priority}</DesignSystem.pill_badge>
-                                  <DesignSystem.pill_badge tone="primary">{t.status}</DesignSystem.pill_badge>
+                                  <DesignSystem.pill_badge tone="accent">
+                                    {t.priority}
+                                  </DesignSystem.pill_badge>
+                                  <DesignSystem.pill_badge tone="primary">
+                                    {t.status}
+                                  </DesignSystem.pill_badge>
                                 </div>
                               </div>
                               <%= if can_edit_content?(@project, @current_user.id) do %>
@@ -927,7 +970,6 @@ defmodule RedWeb.ProjectLive.Index do
                       <% end %>
                     </section>
                   </div>
-
                 <% @active_tab == "team" -> %>
                   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <section class="red-surface rounded-xl p-5 space-y-4">
@@ -936,8 +978,12 @@ defmodule RedWeb.ProjectLive.Index do
                         <%= for m <- @members do %>
                           <div class="flex items-center justify-between border border-[var(--color-border)] rounded-lg px-3 py-2 text-xs">
                             <div>
-                              <span class="font-semibold">{m.user.display_name || m.user.username}</span>
-                              <span class="text-[var(--color-text-subtle)] ml-1">@{m.user.username}</span>
+                              <span class="font-semibold">
+                                {m.user.display_name || m.user.username}
+                              </span>
+                              <span class="text-[var(--color-text-subtle)] ml-1">
+                                @{m.user.username}
+                              </span>
                             </div>
                             <DesignSystem.pill_badge tone="primary">{m.role}</DesignSystem.pill_badge>
                           </div>
@@ -963,7 +1009,10 @@ defmodule RedWeb.ProjectLive.Index do
                             label="Role"
                             options={~w(viewer editor admin)}
                           />
-                          <button type="submit" class="red-btn-primary px-3.5 py-1.5 text-xs cursor-pointer">
+                          <button
+                            type="submit"
+                            class="red-btn-primary px-3.5 py-1.5 text-xs cursor-pointer"
+                          >
                             Send Invitation
                           </button>
                         </.form>
@@ -992,7 +1041,10 @@ defmodule RedWeb.ProjectLive.Index do
                             type="textarea"
                             placeholder="Describe your relevant experience and how you can help..."
                           />
-                          <button type="submit" class="red-btn-primary px-3.5 py-1.5 text-xs cursor-pointer">
+                          <button
+                            type="submit"
+                            class="red-btn-primary px-3.5 py-1.5 text-xs cursor-pointer"
+                          >
                             Request to Collaborate
                           </button>
                         </.form>
@@ -1045,7 +1097,6 @@ defmodule RedWeb.ProjectLive.Index do
                       <% end %>
                     </section>
                   </div>
-
                 <% @active_tab == "activity" -> %>
                   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <section class="red-surface rounded-xl p-5 space-y-3">
@@ -1110,7 +1161,8 @@ defmodule RedWeb.ProjectLive.Index do
         <div class="p-6 border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-4 shrink-0 bg-[var(--color-surface)]">
           <div>
             <h2 class="text-2xl font-bold tracking-tight flex items-center gap-2.5">
-              <.icon name="hero-folder-open" class="w-6 h-6 text-[var(--color-primary)]" /> Project Workspaces
+              <.icon name="hero-folder-open" class="w-6 h-6 text-[var(--color-primary)]" />
+              Project Workspaces
             </h2>
             <p class="text-[var(--color-text-muted)] text-sm mt-1">
               Discover open-source repositories, manage milestones, and recruit engineering collaborators.
@@ -1193,7 +1245,9 @@ defmodule RedWeb.ProjectLive.Index do
                 <div class="space-y-3">
                   <div class="flex items-start justify-between gap-2">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <DesignSystem.pill_badge tone="primary">{project.status}</DesignSystem.pill_badge>
+                      <DesignSystem.pill_badge tone="primary">
+                        {project.status}
+                      </DesignSystem.pill_badge>
                       <%= if project.primary_language do %>
                         <DesignSystem.pill_badge tone="accent">
                           {project.primary_language}

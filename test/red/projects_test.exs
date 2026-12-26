@@ -182,7 +182,9 @@ defmodule Red.ProjectsTest do
 
       assert {:error, :unauthorized} = Projects.delete_project_authorized(project, outsider.id)
 
-      assert {:ok, inv} = Projects.invite_contributor(project.id, owner.id, dev.username, "editor")
+      assert {:ok, inv} =
+               Projects.invite_contributor(project.id, owner.id, dev.username, "editor")
+
       assert {:ok, _} = Projects.respond_to_invitation(inv.id, dev.id, "accepted")
       assert Projects.RBAC.can?(project.id, dev.id, "editor")
 

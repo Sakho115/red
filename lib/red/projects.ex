@@ -639,7 +639,8 @@ defmodule Red.Projects do
     task = Repo.get!(Red.Projects.Task, task_id)
 
     if RBAC.can?(task.project_id, actor_id, "editor") do
-      with {:ok, updated} <- task |> Red.Projects.Task.changeset(%{status: status}) |> Repo.update() do
+      with {:ok, updated} <-
+             task |> Red.Projects.Task.changeset(%{status: status}) |> Repo.update() do
         log_project_activity(actor_id, task.project_id, "task_status_changed", %{
           "title" => updated.title,
           "status" => updated.status

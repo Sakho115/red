@@ -16,7 +16,8 @@ defmodule RedWeb.ChannelLive.Project do
 
     with {:ok, channel} <- Messaging.get_channel(channel_id),
          true <- is_nil(user_id) or Communities.can_access_channel?(channel, user_id),
-         project when not is_nil(project) <- Repo.preload(channel, :project_resource).project_resource,
+         project when not is_nil(project) <-
+           Repo.preload(channel, :project_resource).project_resource,
          true <- Projects.can_view_project?(project, user_id) do
       {:ok,
        socket
@@ -63,7 +64,10 @@ defmodule RedWeb.ChannelLive.Project do
                 <p class="text-sm text-[var(--color-text-muted)] mt-1">{@project.description}</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <.link navigate={~p"/projects/#{@project.id}"} class="red-btn-primary px-4 py-2 text-xs">
+                <.link
+                  navigate={~p"/projects/#{@project.id}"}
+                  class="red-btn-primary px-4 py-2 text-xs"
+                >
                   Open Full Workspace
                 </.link>
                 <.link navigate={~p"/vault"} class="red-btn-secondary px-4 py-2 text-xs">

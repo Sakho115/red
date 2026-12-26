@@ -17,7 +17,10 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
 
     create_if_not_exists table(:project_bookmarks, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :user_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
 
       timestamps(type: :utc_datetime, updated_at: false)
@@ -28,7 +31,10 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
 
     create_if_not_exists table(:project_invitations, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :inviter_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
       add :invitee_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
       add :role, :string, default: "editor", null: false
@@ -42,7 +48,10 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
 
     create_if_not_exists table(:project_announcements, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :project_id, references(:projects, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :author_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
       add :title, :string, null: false
       add :body, :text, null: false
@@ -84,7 +93,9 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
     create_if_not_exists unique_index(:thread_bookmarks, [:thread_id, :user_id])
 
     alter table(:comments) do
-      add_if_not_exists :parent_id, references(:comments, on_delete: :nilify_all, type: :binary_id)
+      add_if_not_exists :parent_id,
+                        references(:comments, on_delete: :nilify_all, type: :binary_id)
+
       add_if_not_exists :code_snippet, :text
       add_if_not_exists :code_language, :string
       add_if_not_exists :upvotes_count, :integer, default: 0, null: false
@@ -94,7 +105,10 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
 
     create_if_not_exists table(:comment_votes, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :comment_id, references(:comments, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :comment_id, references(:comments, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :user_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
 
       timestamps(type: :utc_datetime, updated_at: false)
@@ -116,7 +130,10 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
 
     create_if_not_exists table(:saved_opportunities, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :listing_id, references(:listings, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :listing_id, references(:listings, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :user_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
 
       timestamps(type: :utc_datetime, updated_at: false)
@@ -126,7 +143,10 @@ defmodule Red.Repo.Migrations.ExpandProjectsDiscussionsAndOpportunities do
 
     create_if_not_exists table(:opportunity_applications, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :listing_id, references(:listings, on_delete: :delete_all, type: :binary_id), null: false
+
+      add :listing_id, references(:listings, on_delete: :delete_all, type: :binary_id),
+        null: false
+
       add :applicant_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
       add :message, :text, null: false
       add :portfolio_url, :string
