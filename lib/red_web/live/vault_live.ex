@@ -124,7 +124,7 @@ defmodule RedWeb.VaultLive do
 
   def handle_event("verify_integrity", %{"id" => file_id}, socket) do
     result =
-      case Vault.verify_file_integrity(file_id) do
+      case Vault.verify_file_integrity_authorized(file_id, socket.assigns.current_user.id) do
         {:ok, digest} -> {:verified, digest}
         {:error, reason} -> {:failed, reason}
       end
@@ -138,45 +138,53 @@ defmodule RedWeb.VaultLive do
   end
 
   def handle_event("pin_file", %{"id" => file_id}, socket) do
-    file = Vault.get_file!(file_id)
+    case Vault.get_file(file_id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "File not found.")}
 
-    if file.uploader_id == socket.assigns.current_user.id do
-      case Vault.enqueue_ipfs_pin(file) do
-        {:ok, _job} ->
-          {:noreply,
-           socket
-           |> reload_vault(socket.assigns.current_user.id)
-           |> put_flash(:info, "Public file queued for IPFS pinning.")}
+      file ->
+        if file.uploader_id == socket.assigns.current_user.id do
+          case Vault.enqueue_ipfs_pin(file) do
+            {:ok, _job} ->
+              {:noreply,
+               socket
+               |> reload_vault(socket.assigns.current_user.id)
+               |> put_flash(:info, "Public file queued for IPFS pinning.")}
 
-        {:error, :private_file_cannot_be_pinned} ->
-          {:noreply,
-           put_flash(socket, :error, "Private files cannot be pinned to public IPFS storage.")}
+            {:error, :private_file_cannot_be_pinned} ->
+              {:noreply,
+               put_flash(socket, :error, "Private files cannot be pinned to public IPFS storage.")}
 
-        {:error, :ipfs_not_configured} ->
-          {:noreply,
-           put_flash(socket, :error, "IPFS provider is not configured on this instance.")}
+            {:error, :ipfs_not_configured} ->
+              {:noreply,
+               put_flash(socket, :error, "IPFS provider is not configured on this instance.")}
 
-        {:error, _reason} ->
-          {:noreply, put_flash(socket, :error, "Could not enqueue IPFS pin job.")}
-      end
-    else
-      {:noreply, put_flash(socket, :error, "You can only pin files you uploaded.")}
+            {:error, _reason} ->
+              {:noreply, put_flash(socket, :error, "Could not enqueue IPFS pin job.")}
+          end
+        else
+          {:noreply, put_flash(socket, :error, "You can only pin files you uploaded.")}
+        end
     end
   end
 
   def handle_event("delete_file", %{"id" => file_id}, socket) do
-    file = Vault.get_file!(file_id)
+    case Vault.get_file(file_id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "File not found.")}
 
-    if file.uploader_id == socket.assigns.current_user.id do
-      {:ok, _} = Vault.delete_file(file)
-      user_id = socket.assigns.current_user.id
+      file ->
+        if file.uploader_id == socket.assigns.current_user.id do
+          {:ok, _} = Vault.delete_file(file)
+          user_id = socket.assigns.current_user.id
 
-      {:noreply,
-       socket
-       |> reload_vault(user_id)
-       |> put_flash(:info, "File record removed.")}
-    else
-      {:noreply, put_flash(socket, :error, "Unauthorized.")}
+          {:noreply,
+           socket
+           |> reload_vault(user_id)
+           |> put_flash(:info, "File record removed.")}
+        else
+          {:noreply, put_flash(socket, :error, "Unauthorized.")}
+        end
     end
   end
 

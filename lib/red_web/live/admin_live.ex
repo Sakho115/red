@@ -67,12 +67,16 @@ defmodule RedWeb.AdminLive do
   end
 
   def handle_event("set_user_role", %{"id" => id, "role" => role}, socket) do
-    case Moderation.update_user_role_authorized(socket.assigns.current_user, id, role) do
-      {:ok, _} ->
-        {:noreply, socket |> load_admin_state() |> put_flash(:info, "User role updated.")}
+    if id == socket.assigns.current_user.id and role != "admin" do
+      {:noreply, put_flash(socket, :error, "You cannot remove your own administrator role.")}
+    else
+      case Moderation.update_user_role_authorized(socket.assigns.current_user, id, role) do
+        {:ok, _} ->
+          {:noreply, socket |> load_admin_state() |> put_flash(:info, "User role updated.")}
 
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Could not update user role.")}
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Could not update user role.")}
+      end
     end
   end
 
@@ -108,8 +112,13 @@ defmodule RedWeb.AdminLive do
 
   def handle_event("resolve_report", %{"id" => id, "status" => status}, socket)
       when status in ["resolved", "dismissed"] do
-    _ = Timeline.resolve_report(id, socket.assigns.current_user.id, status)
-    {:noreply, socket |> load_admin_state() |> put_flash(:info, "Report marked #{status}.")}
+    case Timeline.resolve_report(id, socket.assigns.current_user.id, status) do
+      {:ok, _} ->
+        {:noreply, socket |> load_admin_state() |> put_flash(:info, "Report marked #{status}.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Could not update report status.")}
+    end
   end
 
   def handle_event("review_appeal", %{"id" => id, "status" => status}, socket)

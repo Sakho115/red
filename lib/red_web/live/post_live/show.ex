@@ -254,20 +254,32 @@ defmodule RedWeb.PostLive.Show do
   end
 
   def handle_event("request_ipfs_pin", %{"id" => post_id}, socket) do
-    post = Timeline.get_post!(post_id)
+    current = socket.assigns[:current_user]
 
-    case Timeline.request_post_ipfs_pin(post) do
-      {:ok, _} ->
-        {:noreply, put_flash(socket, :info, "Queued for IPFS pinning.")}
+    case current && Red.Repo.get(Red.Social.Post, post_id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Post not found.")}
 
-      {:error, :ipfs_not_configured} ->
-        {:noreply, put_flash(socket, :error, "IPFS not configured.")}
+      false ->
+        {:noreply, put_flash(socket, :error, "Sign in to manage IPFS pinning.")}
 
-      {:error, :private_post_not_pinned} ->
-        {:noreply, put_flash(socket, :error, "Private posts are not pinned.")}
+      %Red.Social.Post{user_id: owner_id} when owner_id != current.id ->
+        {:noreply, put_flash(socket, :error, "You can only pin your own posts.")}
 
-      _ ->
-        {:noreply, put_flash(socket, :error, "Could not queue IPFS pin.")}
+      post ->
+        case Timeline.request_post_ipfs_pin(post) do
+          {:ok, _} ->
+            {:noreply, put_flash(socket, :info, "Queued for IPFS pinning.")}
+
+          {:error, :ipfs_not_configured} ->
+            {:noreply, put_flash(socket, :error, "IPFS not configured.")}
+
+          {:error, :private_post_not_pinned} ->
+            {:noreply, put_flash(socket, :error, "Private posts are not pinned.")}
+
+          _ ->
+            {:noreply, put_flash(socket, :error, "Could not queue IPFS pin.")}
+        end
     end
   end
 

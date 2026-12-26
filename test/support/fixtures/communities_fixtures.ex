@@ -8,15 +8,14 @@ defmodule Red.CommunitiesFixtures do
   Generate a server.
   """
   def server_fixture(attrs \\ %{}) do
-    user = Red.AccountsFixtures.user_fixture()
+    attrs_map = Enum.into(attrs, %{})
+    owner_id = Map.get(attrs_map, :owner_id) || Red.AccountsFixtures.user_fixture().id
 
     {:ok, server} =
-      attrs
-      |> Enum.into(%{
-        name: "some server",
-        owner_id: user.id
-      })
-      |> Red.Communities.create_server(user.id)
+      attrs_map
+      |> Map.put_new(:name, "some server")
+      |> Map.put(:owner_id, owner_id)
+      |> Red.Communities.create_server(owner_id)
 
     server
   end

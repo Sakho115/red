@@ -320,26 +320,35 @@ defmodule RedWeb.FeedLive do
   end
 
   def handle_event("request_ipfs_pin", %{"id" => post_id}, socket) do
-    post = Timeline.get_post!(post_id)
+    user = socket.assigns.current_user
 
-    case Timeline.request_post_ipfs_pin(post) do
-      {:ok, _job} ->
-        {:noreply, put_flash(socket, :info, "Queued for IPFS pinning.")}
+    case Repo.get(Red.Social.Post, post_id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Post not found.")}
 
-      {:error, :ipfs_not_configured} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           "IPFS pinning is not configured on this server yet. Your post remains stored in PostgreSQL."
-         )}
+      %Red.Social.Post{user_id: owner_id} when owner_id != user.id ->
+        {:noreply, put_flash(socket, :error, "You can only pin your own posts.")}
 
-      {:error, :private_post_not_pinned} ->
-        {:noreply,
-         put_flash(socket, :error, "Private posts cannot be pinned to public IPFS storage.")}
+      post ->
+        case Timeline.request_post_ipfs_pin(post) do
+          {:ok, _job} ->
+            {:noreply, put_flash(socket, :info, "Queued for IPFS pinning.")}
 
-      {:error, _reason} ->
-        {:noreply, put_flash(socket, :error, "Unable to queue IPFS pinning right now.")}
+          {:error, :ipfs_not_configured} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               "IPFS pinning is not configured on this server yet. Your post remains stored in PostgreSQL."
+             )}
+
+          {:error, :private_post_not_pinned} ->
+            {:noreply,
+             put_flash(socket, :error, "Private posts cannot be pinned to public IPFS storage.")}
+
+          {:error, _reason} ->
+            {:noreply, put_flash(socket, :error, "Unable to queue IPFS pinning right now.")}
+        end
     end
   end
 

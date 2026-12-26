@@ -60,8 +60,16 @@ defmodule Red.Integrations.Git do
       %URI{host: host, path: path}
       when host in ["github.com", "www.github.com"] and is_binary(path) ->
         case path |> String.trim_leading("/") |> String.split("/") do
-          [owner, repo | _] when owner != "" and repo != "" -> {:ok, "#{owner}/#{repo}"}
-          _ -> {:error, :invalid_repo_url}
+          [owner, repo | _] ->
+            if Regex.match?(~r/^[a-zA-Z0-9._-]+$/, owner) and
+                 Regex.match?(~r/^[a-zA-Z0-9._-]+$/, repo) do
+              {:ok, "#{owner}/#{repo}"}
+            else
+              {:error, :invalid_repo_url}
+            end
+
+          _ ->
+            {:error, :invalid_repo_url}
         end
 
       _ ->

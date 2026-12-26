@@ -73,7 +73,10 @@ defmodule RedWeb.FileLiveTest do
       assert render_click(view, "delete_file", %{"id" => file.id}) =~ "Unauthorized."
     end
 
-    test "uploads a file, verifies SHA-256 digest, and submits a file report", %{conn: conn} do
+    test "uploads a file, verifies SHA-256 digest, and submits a file report", %{
+      conn: conn,
+      user: user
+    } do
       {:ok, view, _html} = live(conn, ~p"/vault")
 
       upload =
@@ -94,6 +97,31 @@ defmodule RedWeb.FileLiveTest do
 
       assert html =~ "File uploaded and SHA-256 checksum recorded."
       assert html =~ "architecture.md"
+
+      [uploaded] = Red.Vault.list_files_for_user(user.id)
+      refute String.contains?(uploaded.storage_path, "/static/uploads/")
+
+      assert view |> element("#verify-file-#{uploaded.id}") |> render_click() =~
+               "Integrity verified cleanly"
+
+      outsider = Red.AccountsFixtures.user_fixture()
+
+      assert {:error, :unauthorized} =
+               Red.Vault.verify_file_integrity_authorized(uploaded.id, outsider.id)
+
+      assert {:error, :unsupported_extension} =
+               Red.Vault.validate_upload(user.id, "evil.svg", 128)
+
+      view
+      |> element("button[phx-click='open_report'][phx-value-id='#{uploaded.id}']")
+      |> render_click()
+
+      report_html =
+        view
+        |> form("#report-file-form-#{uploaded.id}", report: %{reason: "Suspicious payload"})
+        |> render_submit()
+
+      assert report_html =~ "File reported for moderator review."
     end
   end
 end

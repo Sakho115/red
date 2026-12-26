@@ -21,7 +21,7 @@ defmodule RedWeb.GovernanceLive do
      |> assign(:status_filter, "all")
      |> assign(:show_form, false)
      |> assign(:servers, Communities.list_user_servers(user.id))
-     |> assign(:proposals, Governance.list_proposals())
+     |> assign(:proposals, Governance.list_proposals(viewer_id: user.id))
      |> assign(:form, to_form(Proposal.changeset(%Proposal{author_id: user.id}, %{})))}
   end
 
@@ -31,7 +31,8 @@ defmodule RedWeb.GovernanceLive do
   end
 
   def handle_event("filter_status", %{"status" => status}, socket) do
-    proposals = Governance.list_proposals(status: status)
+    user = socket.assigns.current_user
+    proposals = Governance.list_proposals(status: status, viewer_id: user.id)
 
     {:noreply,
      socket
@@ -44,12 +45,18 @@ defmodule RedWeb.GovernanceLive do
 
     case Governance.create_proposal(user, params) do
       {:ok, _proposal} ->
+        proposals =
+          Governance.list_proposals(status: socket.assigns.status_filter, viewer_id: user.id)
+
         {:noreply,
          socket
          |> assign(:show_form, false)
-         |> assign(:proposals, Governance.list_proposals(status: socket.assigns.status_filter))
+         |> assign(:proposals, proposals)
          |> assign(:form, to_form(Proposal.changeset(%Proposal{author_id: user.id}, %{})))
          |> put_flash(:info, "Governance proposal published.")}
+
+      {:error, :unauthorized} ->
+        {:noreply, put_flash(socket, :error, "You must join that community to propose there.")}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, :form, to_form(changeset))}
@@ -61,13 +68,19 @@ defmodule RedWeb.GovernanceLive do
 
     with {idx, ""} <- Integer.parse(opt_str),
          {:ok, _vote} <- Governance.cast_vote(pid, user, idx) do
+      proposals =
+        Governance.list_proposals(status: socket.assigns.status_filter, viewer_id: user.id)
+
       {:noreply,
        socket
-       |> assign(:proposals, Governance.list_proposals(status: socket.assigns.status_filter))
+       |> assign(:proposals, proposals)
        |> put_flash(:info, "Vote recorded.")}
     else
       {:error, :proposal_closed} ->
         {:noreply, put_flash(socket, :error, "Voting is closed on this proposal.")}
+
+      {:error, :unauthorized} ->
+        {:noreply, put_flash(socket, :error, "You do not have permission to vote here.")}
 
       {:error, %Ecto.Changeset{}} ->
         {:noreply, put_flash(socket, :info, "You have already voted on this proposal.")}
@@ -78,11 +91,16 @@ defmodule RedWeb.GovernanceLive do
   end
 
   def handle_event("close_proposal", %{"id" => id}, socket) do
-    case Governance.close_proposal_authorized(id, socket.assigns.current_user) do
+    user = socket.assigns.current_user
+
+    case Governance.close_proposal_authorized(id, user) do
       {:ok, _} ->
+        proposals =
+          Governance.list_proposals(status: socket.assigns.status_filter, viewer_id: user.id)
+
         {:noreply,
          socket
-         |> assign(:proposals, Governance.list_proposals(status: socket.assigns.status_filter))
+         |> assign(:proposals, proposals)
          |> put_flash(:info, "Proposal closed.")}
 
       {:error, _} ->

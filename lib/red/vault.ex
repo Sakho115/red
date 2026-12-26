@@ -46,7 +46,9 @@ defmodule Red.Vault do
       )
 
     from(f in File,
-      where: f.uploader_id == ^user_id or f.project_id in subquery(member_project_ids),
+      where:
+        f.uploader_id == ^user_id or
+          (f.project_id in subquery(member_project_ids) and f.visibility in ["project", "public"]),
       order_by: [desc: f.inserted_at, desc: f.id],
       preload: [:project, :versions]
     )
@@ -85,7 +87,7 @@ defmodule Red.Vault do
   @doc """
   Validates upload size, extension allowlist, and user storage quota.
   """
-  @allowed_extensions ~w(.png .jpg .jpeg .gif .webp .svg .pdf .txt .md .json .csv .zip .ex .exs .js .ts .py .rs .go .stl .step .kicad_pcb)
+  @allowed_extensions ~w(.png .jpg .jpeg .gif .webp .pdf .txt .md .json .csv .zip .ex .exs .js .ts .py .rs .go .stl .step .kicad_pcb)
   def validate_upload(user_id, filename, size_bytes)
       when is_binary(filename) and is_integer(size_bytes) do
     cfg = Application.get_env(:red, :uploads, [])
@@ -319,7 +321,7 @@ defmodule Red.Vault do
         |> Path.basename()
         |> String.replace(~r/[^a-zA-Z0-9._-]/, "_")
 
-      upload_dir = Path.join(:code.priv_dir(:red), "static/uploads/vault")
+      upload_dir = vault_storage_dir()
       Elixir.File.mkdir_p!(upload_dir)
       stored_name = "v1_#{Ecto.ULID.generate()}_#{safe_name}"
       dest_path = Path.join(upload_dir, stored_name)
@@ -359,24 +361,30 @@ defmodule Red.Vault do
   and resets stale IPFS pin metadata until re-pinned.
   """
   def upload_new_version(file_id, user_id, %{filename: filename, tmp_path: tmp_path, size: size}) do
-    file = get_file!(file_id)
+    case get_file(file_id) do
+      nil ->
+        {:error, :not_found}
 
-    cond do
-      file.uploader_id != user_id ->
+      %File{uploader_id: uploader_id} when uploader_id != user_id ->
         {:error, :unauthorized}
 
-      true ->
+      %File{} = file ->
         with :ok <- validate_upload(user_id, filename || file.filename, size),
              {:ok, binary} <- Elixir.File.read(tmp_path) do
           next_num =
             (from(v in FileVersion, where: v.file_id == ^file.id, select: max(v.version_number))
              |> Repo.one() || 1) + 1
 
-          upload_dir = Path.join(:code.priv_dir(:red), "static/uploads/vault")
+          safe_name =
+            file.filename
+            |> Path.basename()
+            |> String.replace(~r/[^a-zA-Z0-9._-]/, "_")
+
+          upload_dir = vault_storage_dir()
           Elixir.File.mkdir_p!(upload_dir)
 
           dest_path =
-            Path.join(upload_dir, "v#{next_num}_#{Ecto.ULID.generate()}_#{file.filename}")
+            Path.join(upload_dir, "v#{next_num}_#{Ecto.ULID.generate()}_#{safe_name}")
 
           Elixir.File.cp!(tmp_path, dest_path)
 
@@ -406,6 +414,10 @@ defmodule Red.Vault do
     end
   end
 
+  defp vault_storage_dir do
+    Path.join(:code.priv_dir(:red), "vault_storage")
+  end
+
   def list_file_versions_for(file_id) do
     from(v in FileVersion,
       where: v.file_id == ^file_id,
@@ -415,17 +427,39 @@ defmodule Red.Vault do
   end
 
   @doc """
+  Verifies file integrity only when `user_id` is authorized to access `file_id`.
+  """
+  def verify_file_integrity_authorized(file_id, user_id) do
+    case get_file(file_id) do
+      nil ->
+        {:error, :not_found}
+
+      %File{} = file ->
+        member? =
+          not is_nil(file.project_id) and file.visibility in ["project", "public"] and
+            Red.Projects.RBAC.can?(file.project_id, user_id, "viewer")
+
+        if file.uploader_id == user_id or member? do
+          verify_file_integrity(file.id)
+        else
+          {:error, :unauthorized}
+        end
+    end
+  end
+
+  @doc """
   Reads the stored file bytes from disk and verifies the live SHA-256 matches the
   persisted checksum.
   """
   def verify_file_integrity(file_id) do
-    file = get_file!(file_id)
+    case get_file(file_id) do
+      nil ->
+        {:error, :not_found}
 
-    cond do
-      is_nil(file.sha256) or file.sha256 == "" ->
+      %File{sha256: sha} when is_nil(sha) or sha == "" ->
         {:error, :missing_checksum}
 
-      true ->
+      %File{} = file ->
         case Elixir.File.read(file.storage_path) do
           {:ok, bytes} ->
             actual = Red.Ghost.StorageBridge.compute_sha256(bytes)

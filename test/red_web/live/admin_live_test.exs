@@ -79,6 +79,14 @@ defmodule RedWeb.AdminLiveTest do
       assert suspend_html =~ "Account suspended."
       {:ok, reloaded_member} = Red.Accounts.get(member.id)
       refute is_nil(reloaded_member.suspended_at)
+
+      assert render_click(view, "set_user_role", %{"id" => admin.id, "role" => "member"}) =~
+               "You cannot remove your own administrator role."
+
+      assert render_click(view, "resolve_report", %{
+               "id" => Ecto.ULID.generate(),
+               "status" => "dismissed"
+             }) =~ "Could not update report status."
     end
   end
 end

@@ -26,8 +26,14 @@ defmodule RedWeb.CollaborationChannel do
 
   @impl true
   def handle_in("new_edit", payload, socket) do
-    broadcast!(socket, "new_edit", payload)
-    {:reply, :ok, socket}
+    user = socket.assigns.current_user
+
+    if Red.Projects.can?(socket.assigns.project_id, user.id, "editor") do
+      broadcast!(socket, "new_edit", payload)
+      {:reply, :ok, socket}
+    else
+      {:reply, {:error, %{reason: "unauthorized"}}, socket}
+    end
   end
 
   defp authorized?(_payload, project_id, socket) do
