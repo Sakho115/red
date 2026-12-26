@@ -41,17 +41,26 @@ if ("serviceWorker" in navigator) {
 }
 
 let deferredInstallPrompt = null
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault()
-  deferredInstallPrompt = e
-  window.dispatchEvent(new CustomEvent("red:install-available"))
-})
-
-window.addEventListener("red:trigger-install", async () => {
+const triggerPwaInstall = async () => {
   if (!deferredInstallPrompt) return
   deferredInstallPrompt.prompt()
   await deferredInstallPrompt.userChoice
   deferredInstallPrompt = null
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault()
+  deferredInstallPrompt = e
+  window.dispatchEvent(new CustomEvent("red:install-available"))
+  window.dispatchEvent(new CustomEvent("red:pwa-installable"))
+})
+
+window.addEventListener("red:trigger-install", triggerPwaInstall)
+window.addEventListener("red:install-pwa", triggerPwaInstall)
+
+window.addEventListener("red:request-notifications", async () => {
+  if (typeof Notification === "undefined") return
+  await Notification.requestPermission()
 })
 
 // --- LiveView Hooks ---
@@ -114,26 +123,6 @@ window.addEventListener("phx:page-loading-stop", () => topbar.hide())
 
 liveSocket.connect()
 window.liveSocket = liveSocket
-
-// Progressive Web App install prompt & notification permission helpers
-let deferredInstallPrompt = null
-window.addEventListener("beforeinstallprompt", (event) => {
-  event.preventDefault()
-  deferredInstallPrompt = event
-  window.dispatchEvent(new CustomEvent("red:pwa-installable"))
-})
-
-window.addEventListener("red:install-pwa", async () => {
-  if (!deferredInstallPrompt) return
-  deferredInstallPrompt.prompt()
-  await deferredInstallPrompt.userChoice
-  deferredInstallPrompt = null
-})
-
-window.addEventListener("red:request-notifications", async () => {
-  if (typeof Notification === "undefined") return
-  await Notification.requestPermission()
-})
 
 if (process.env.NODE_ENV === "development") {
   window.addEventListener("phx:live_reload:attached", ({ detail: reloader }) => {
