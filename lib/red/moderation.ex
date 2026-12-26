@@ -88,7 +88,9 @@ defmodule Red.Moderation do
     |> Repo.all()
   end
 
-  def review_appeal_authorized(%User{role: role} = reviewer, appeal_id, status, notes \\ nil)
+  def review_appeal_authorized(reviewer, appeal_id, status, notes \\ nil)
+
+  def review_appeal_authorized(%User{role: role} = reviewer, appeal_id, status, notes)
       when role in ["admin", "moderator"] and status in ["approved", "declined"] do
     case Repo.get(ModerationAppeal, appeal_id) do
       nil ->
@@ -143,7 +145,9 @@ defmodule Red.Moderation do
   @doc """
   Removes/soft-deletes reported content and resolves the associated report cleanly.
   """
-  def remove_reported_content_authorized(%User{role: role} = moderator, report_id, notes \\ nil)
+  def remove_reported_content_authorized(moderator, report_id, notes \\ nil)
+
+  def remove_reported_content_authorized(%User{role: role} = moderator, report_id, notes)
       when role in ["admin", "moderator"] do
     case Repo.get(ContentReport, report_id) do
       nil ->

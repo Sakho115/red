@@ -18,13 +18,14 @@ defmodule RedWeb.WalletLive do
       not is_nil(Keyword.get(Application.get_env(:red, :web3, []), :signature_verifier))
 
     achievements = Oracle.list_user_achievements(user.id)
-    endorsements = Accounts.list_endorsements(user.id)
+    endorsements = Accounts.list_skill_endorsements(user.id)
+    peer_endorsements = Enum.reduce(endorsements, 0, fn entry, acc -> acc + entry.count end)
 
     reputation =
       Oracle.reputation_breakdown(%{
         verified_projects: length(Red.Projects.list_user_projects(user.id)),
         helpful_answers: Discussions.count_user_solutions(user.id),
-        peer_endorsements: length(endorsements),
+        peer_endorsements: peer_endorsements,
         verified_achievements: length(achievements),
         verified_passkey: length(Accounts.list_user_keys(user.id)) > 0
       })
