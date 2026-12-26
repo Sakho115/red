@@ -38,7 +38,10 @@ defmodule RedWeb.ProfileLiveTest do
       assert html =~ "Pinned Post"
       assert html =~ "Pinned release update"
 
-      view |> element("button[phx-click='endorse_skill'][phx-value-skill='OTP']") |> render_click()
+      view
+      |> element("button[phx-click='endorse_skill'][phx-value-skill='OTP']")
+      |> render_click()
+
       assert render(view) =~ "Endorsed"
 
       view |> element("#profile-follow-btn") |> render_click()

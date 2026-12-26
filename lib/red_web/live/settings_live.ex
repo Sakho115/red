@@ -33,8 +33,14 @@ defmodule RedWeb.SettingsLive do
      |> assign(:profile_form, to_form(build_profile_params(user), as: :profile))
      |> assign(:password_form, to_form(User.password_changeset(%User{}, %{})))
      |> assign(:username_status, nil)
-     |> assign(:experience_form, to_form(%{"role" => "", "company" => "", "period" => ""}, as: :exp))
-     |> assign(:education_form, to_form(%{"degree" => "", "school" => "", "period" => ""}, as: :edu))
+     |> assign(
+       :experience_form,
+       to_form(%{"role" => "", "company" => "", "period" => ""}, as: :exp)
+     )
+     |> assign(
+       :education_form,
+       to_form(%{"degree" => "", "school" => "", "period" => ""}, as: :edu)
+     )
      |> assign(:link_form, to_form(%{"title" => "", "url" => ""}, as: :link))
      |> assign(:sessions, Accounts.list_user_sessions(user.id))
      |> assign(:passkeys, Accounts.list_user_keys(user.id))
@@ -122,7 +128,10 @@ defmodule RedWeb.SettingsLive do
       {:noreply, put_flash(socket, :error, "Role and company are required.")}
     else
       user = socket.assigns.current_user
-      updated_list = (user.experience || []) ++ [%{"role" => role, "company" => company, "period" => period}]
+
+      updated_list =
+        (user.experience || []) ++ [%{"role" => role, "company" => company, "period" => period}]
+
       persist_list_field(socket, :experience, updated_list, "Experience added.")
     end
   end
@@ -140,7 +149,10 @@ defmodule RedWeb.SettingsLive do
       {:noreply, put_flash(socket, :error, "Degree and school are required.")}
     else
       user = socket.assigns.current_user
-      updated_list = (user.education || []) ++ [%{"degree" => degree, "school" => school, "period" => period}]
+
+      updated_list =
+        (user.education || []) ++ [%{"degree" => degree, "school" => school, "period" => period}]
+
       persist_list_field(socket, :education, updated_list, "Education added.")
     end
   end
@@ -153,7 +165,8 @@ defmodule RedWeb.SettingsLive do
     title = String.trim(params["title"] || "")
     url = String.trim(params["url"] || "")
 
-    if title == "" or not (String.starts_with?(url, "https://") or String.starts_with?(url, "http://")) do
+    if title == "" or
+         not (String.starts_with?(url, "https://") or String.starts_with?(url, "http://")) do
       {:noreply, put_flash(socket, :error, "Provide a link title and an http(s) URL.")}
     else
       user = socket.assigns.current_user
@@ -219,7 +232,9 @@ defmodule RedWeb.SettingsLive do
       "show_activity" => Map.get(params, "show_activity") == "true"
     }
 
-    case Accounts.update_user_profile(user, %{settings: Map.put(settings, "privacy", updated_privacy)}) do
+    case Accounts.update_user_profile(user, %{
+           settings: Map.put(settings, "privacy", updated_privacy)
+         }) do
       {:ok, updated_user} ->
         {:noreply,
          socket
@@ -490,8 +505,16 @@ defmodule RedWeb.SettingsLive do
                     type="text"
                     label="Programming Languages (comma-separated)"
                   />
-                  <.input field={@profile_form[:skills]} type="text" label="Technical Skills (comma-separated)" />
-                  <.input field={@profile_form[:interests]} type="text" label="Interests (comma-separated)" />
+                  <.input
+                    field={@profile_form[:skills]}
+                    type="text"
+                    label="Technical Skills (comma-separated)"
+                  />
+                  <.input
+                    field={@profile_form[:interests]}
+                    type="text"
+                    label="Interests (comma-separated)"
+                  />
 
                   <div class="flex justify-end">
                     <button type="submit" class="red-btn-primary px-5 py-2 text-sm cursor-pointer">
@@ -504,7 +527,10 @@ defmodule RedWeb.SettingsLive do
                   <h2 class="text-sm font-semibold">Portfolio Links</h2>
                   <%= for {link, idx} <- Enum.with_index(@current_user.portfolio_links || []) do %>
                     <div class="flex items-center justify-between text-sm py-1.5 border-b border-[var(--color-border)]">
-                      <span>{link["title"]} — <span class="text-[var(--color-accent)]">{link["url"]}</span></span>
+                      <span>
+                        {link["title"]} —
+                        <span class="text-[var(--color-accent)]">{link["url"]}</span>
+                      </span>
                       <button
                         type="button"
                         phx-click="remove_portfolio_link"
@@ -515,9 +541,26 @@ defmodule RedWeb.SettingsLive do
                       </button>
                     </div>
                   <% end %>
-                  <.form for={@link_form} id="add-portfolio-link-form" phx-submit="add_portfolio_link" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input type="text" name="link[title]" placeholder="Label (e.g. Portfolio)" class="red-input" required />
-                    <input type="url" name="link[url]" placeholder="https://..." class="red-input" required />
+                  <.form
+                    for={@link_form}
+                    id="add-portfolio-link-form"
+                    phx-submit="add_portfolio_link"
+                    class="grid grid-cols-1 sm:grid-cols-3 gap-2"
+                  >
+                    <input
+                      type="text"
+                      name="link[title]"
+                      placeholder="Label (e.g. Portfolio)"
+                      class="red-input"
+                      required
+                    />
+                    <input
+                      type="url"
+                      name="link[url]"
+                      placeholder="https://..."
+                      class="red-input"
+                      required
+                    />
                     <button type="submit" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
                       Add link
                     </button>
@@ -531,18 +574,50 @@ defmodule RedWeb.SettingsLive do
                       <div class="flex items-center justify-between text-xs py-1.5 border-b border-[var(--color-border)]">
                         <div>
                           <p class="font-semibold">{exp["role"]}</p>
-                          <p class="text-[var(--color-text-muted)]">{exp["company"]} {exp["period"]}</p>
+                          <p class="text-[var(--color-text-muted)]">
+                            {exp["company"]} {exp["period"]}
+                          </p>
                         </div>
-                        <button type="button" phx-click="remove_experience" phx-value-index={idx} class="text-[var(--color-danger)] hover:underline cursor-pointer">
+                        <button
+                          type="button"
+                          phx-click="remove_experience"
+                          phx-value-index={idx}
+                          class="text-[var(--color-danger)] hover:underline cursor-pointer"
+                        >
                           Remove
                         </button>
                       </div>
                     <% end %>
-                    <.form for={@experience_form} id="add-experience-form" phx-submit="add_experience" class="space-y-2">
-                      <input type="text" name="exp[role]" placeholder="Role" class="red-input" required />
-                      <input type="text" name="exp[company]" placeholder="Company" class="red-input" required />
-                      <input type="text" name="exp[period]" placeholder="Period (e.g. 2023–Present)" class="red-input" />
-                      <button type="submit" class="red-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
+                    <.form
+                      for={@experience_form}
+                      id="add-experience-form"
+                      phx-submit="add_experience"
+                      class="space-y-2"
+                    >
+                      <input
+                        type="text"
+                        name="exp[role]"
+                        placeholder="Role"
+                        class="red-input"
+                        required
+                      />
+                      <input
+                        type="text"
+                        name="exp[company]"
+                        placeholder="Company"
+                        class="red-input"
+                        required
+                      />
+                      <input
+                        type="text"
+                        name="exp[period]"
+                        placeholder="Period (e.g. 2023–Present)"
+                        class="red-input"
+                      />
+                      <button
+                        type="submit"
+                        class="red-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                      >
                         Add experience
                       </button>
                     </.form>
@@ -554,18 +629,50 @@ defmodule RedWeb.SettingsLive do
                       <div class="flex items-center justify-between text-xs py-1.5 border-b border-[var(--color-border)]">
                         <div>
                           <p class="font-semibold">{edu["degree"]}</p>
-                          <p class="text-[var(--color-text-muted)]">{edu["school"]} {edu["period"]}</p>
+                          <p class="text-[var(--color-text-muted)]">
+                            {edu["school"]} {edu["period"]}
+                          </p>
                         </div>
-                        <button type="button" phx-click="remove_education" phx-value-index={idx} class="text-[var(--color-danger)] hover:underline cursor-pointer">
+                        <button
+                          type="button"
+                          phx-click="remove_education"
+                          phx-value-index={idx}
+                          class="text-[var(--color-danger)] hover:underline cursor-pointer"
+                        >
                           Remove
                         </button>
                       </div>
                     <% end %>
-                    <.form for={@education_form} id="add-education-form" phx-submit="add_education" class="space-y-2">
-                      <input type="text" name="edu[degree]" placeholder="Degree / Program" class="red-input" required />
-                      <input type="text" name="edu[school]" placeholder="Institution" class="red-input" required />
-                      <input type="text" name="edu[period]" placeholder="Period (e.g. 2019–2023)" class="red-input" />
-                      <button type="submit" class="red-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
+                    <.form
+                      for={@education_form}
+                      id="add-education-form"
+                      phx-submit="add_education"
+                      class="space-y-2"
+                    >
+                      <input
+                        type="text"
+                        name="edu[degree]"
+                        placeholder="Degree / Program"
+                        class="red-input"
+                        required
+                      />
+                      <input
+                        type="text"
+                        name="edu[school]"
+                        placeholder="Institution"
+                        class="red-input"
+                        required
+                      />
+                      <input
+                        type="text"
+                        name="edu[period]"
+                        placeholder="Period (e.g. 2019–2023)"
+                        class="red-input"
+                      />
+                      <button
+                        type="submit"
+                        class="red-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                      >
                         Add education
                       </button>
                     </.form>
@@ -595,10 +702,23 @@ defmodule RedWeb.SettingsLive do
                 <section class="red-surface rounded-xl p-5 space-y-3">
                   <h2 class="text-sm font-semibold">Password Security</h2>
                   <p class="text-xs text-[var(--color-text-muted)]">
-                    {if(@current_user.password_hash, do: "Update your account password.", else: "Set an optional password in addition to passwordless OTP and passkeys.")}
+                    {if(@current_user.password_hash,
+                      do: "Update your account password.",
+                      else: "Set an optional password in addition to passwordless OTP and passkeys."
+                    )}
                   </p>
-                  <.form for={@password_form} id="settings-password-form" phx-submit="save_password" class="space-y-3">
-                    <.input field={@password_form[:password]} type="password" label="New Password (8+ chars, letters & numbers)" required />
+                  <.form
+                    for={@password_form}
+                    id="settings-password-form"
+                    phx-submit="save_password"
+                    class="space-y-3"
+                  >
+                    <.input
+                      field={@password_form[:password]}
+                      type="password"
+                      label="New Password (8+ chars, letters & numbers)"
+                      required
+                    />
                     <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
                       Update password
                     </button>
@@ -608,18 +728,28 @@ defmodule RedWeb.SettingsLive do
                 <section class="red-surface rounded-xl p-5 space-y-3">
                   <div class="flex items-center justify-between">
                     <h2 class="text-sm font-semibold">Registered Passkeys ({length(@passkeys)})</h2>
-                    <.link navigate={~p"/passkey/register"} class="text-xs text-[var(--color-primary)] hover:underline">
+                    <.link
+                      navigate={~p"/passkey/register"}
+                      class="text-xs text-[var(--color-primary)] hover:underline"
+                    >
                       Passkey portal
                     </.link>
                   </div>
                   <%= if @passkeys == [] do %>
-                    <p class="text-xs text-[var(--color-text-subtle)]">No WebAuthn passkeys registered.</p>
+                    <p class="text-xs text-[var(--color-text-subtle)]">
+                      No WebAuthn passkeys registered.
+                    </p>
                   <% else %>
                     <ul class="divide-y divide-[var(--color-border)] text-sm">
                       <%= for key <- @passkeys do %>
                         <li class="py-2 flex items-center justify-between">
                           <span>{key.label}</span>
-                          <button type="button" phx-click="delete_passkey" phx-value-id={key.id} class="text-xs text-[var(--color-danger)] hover:underline cursor-pointer">
+                          <button
+                            type="button"
+                            phx-click="delete_passkey"
+                            phx-value-id={key.id}
+                            class="text-xs text-[var(--color-danger)] hover:underline cursor-pointer"
+                          >
                             Remove
                           </button>
                         </li>
@@ -684,15 +814,35 @@ defmodule RedWeb.SettingsLive do
                   </button>
                 </section>
 
-                <form id="privacy-prefs-form" phx-submit="save_privacy_prefs" class="red-surface rounded-xl p-5 space-y-3">
+                <form
+                  id="privacy-prefs-form"
+                  phx-submit="save_privacy_prefs"
+                  class="red-surface rounded-xl p-5 space-y-3"
+                >
                   <h2 class="text-sm font-semibold">Messaging &amp; Activity Controls</h2>
                   <div>
-                    <label for="dm-policy" class="block text-xs font-medium mb-1">Who can start a direct message</label>
+                    <label for="dm-policy" class="block text-xs font-medium mb-1">
+                      Who can start a direct message
+                    </label>
                     <select id="dm-policy" name="privacy[dm_policy]" class="red-input">
-                      <option value="everyone" selected={get_in(@current_user.settings || %{}, ["privacy", "dm_policy"]) in [nil, "everyone"]}>
+                      <option
+                        value="everyone"
+                        selected={
+                          get_in(@current_user.settings || %{}, ["privacy", "dm_policy"]) in [
+                            nil,
+                            "everyone"
+                          ]
+                        }
+                      >
                         Everyone
                       </option>
-                      <option value="followers" selected={get_in(@current_user.settings || %{}, ["privacy", "dm_policy"]) == "followers"}>
+                      <option
+                        value="followers"
+                        selected={
+                          get_in(@current_user.settings || %{}, ["privacy", "dm_policy"]) ==
+                            "followers"
+                        }
+                      >
                         Followers &amp; Connections only (others become requests)
                       </option>
                     </select>
@@ -702,7 +852,9 @@ defmodule RedWeb.SettingsLive do
                       type="checkbox"
                       name="privacy[show_activity]"
                       value="true"
-                      checked={get_in(@current_user.settings || %{}, ["privacy", "show_activity"]) != false}
+                      checked={
+                        get_in(@current_user.settings || %{}, ["privacy", "show_activity"]) != false
+                      }
                     />
                     <span>Show my activity stats on my public profile</span>
                   </label>
@@ -758,26 +910,55 @@ defmodule RedWeb.SettingsLive do
                 <Layouts.theme_toggle />
               </section>
             <% :notifications -> %>
-              <form id="notification-prefs-form" phx-submit="save_notification_prefs" class="red-surface rounded-xl p-6 space-y-3">
+              <form
+                id="notification-prefs-form"
+                phx-submit="save_notification_prefs"
+                class="red-surface rounded-xl p-6 space-y-3"
+              >
                 <h2 class="text-sm font-semibold">Notification Preferences</h2>
                 <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" name="notifications[followers]" value="true" checked={notif_pref(@current_user, "followers")} />
+                  <input
+                    type="checkbox"
+                    name="notifications[followers]"
+                    value="true"
+                    checked={notif_pref(@current_user, "followers")}
+                  />
                   <span>New followers</span>
                 </label>
                 <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" name="notifications[interactions]" value="true" checked={notif_pref(@current_user, "interactions")} />
+                  <input
+                    type="checkbox"
+                    name="notifications[interactions]"
+                    value="true"
+                    checked={notif_pref(@current_user, "interactions")}
+                  />
                   <span>Likes, comments, replies, mentions &amp; reposts</span>
                 </label>
                 <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" name="notifications[messages]" value="true" checked={notif_pref(@current_user, "messages")} />
+                  <input
+                    type="checkbox"
+                    name="notifications[messages]"
+                    value="true"
+                    checked={notif_pref(@current_user, "messages")}
+                  />
                   <span>Direct messages &amp; invitations</span>
                 </label>
                 <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" name="notifications[projects]" value="true" checked={notif_pref(@current_user, "projects")} />
+                  <input
+                    type="checkbox"
+                    name="notifications[projects]"
+                    value="true"
+                    checked={notif_pref(@current_user, "projects")}
+                  />
                   <span>Project updates &amp; moderation decisions</span>
                 </label>
                 <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" name="notifications[email_digest]" value="true" checked={notif_pref(@current_user, "email_digest", false)} />
+                  <input
+                    type="checkbox"
+                    name="notifications[email_digest]"
+                    value="true"
+                    checked={notif_pref(@current_user, "email_digest", false)}
+                  />
                   <span>Email notification delivery when offline</span>
                 </label>
                 <div class="pt-2">
@@ -802,7 +983,10 @@ defmodule RedWeb.SettingsLive do
                     Generate export
                   </button>
                   <%= if @export_json do %>
-                    <pre id="exported-account-json" class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] text-xs font-mono overflow-x-auto max-h-72">{@export_json}</pre>
+                    <pre
+                      id="exported-account-json"
+                      class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] text-xs font-mono overflow-x-auto max-h-72"
+                    >{@export_json}</pre>
                   <% end %>
                 </section>
 

@@ -107,7 +107,10 @@ defmodule RedWeb.PasswordResetLive do
               <p class="text-sm text-[var(--color-danger)]">
                 This reset link is invalid or has expired. Request a new link below.
               </p>
-              <.link navigate={~p"/reset-password"} class="inline-block text-sm text-[var(--color-primary)] hover:underline">
+              <.link
+                navigate={~p"/reset-password"}
+                class="inline-block text-sm text-[var(--color-primary)] hover:underline"
+              >
                 Request another reset link
               </.link>
             <% end %>
@@ -132,7 +135,10 @@ defmodule RedWeb.PasswordResetLive do
           <% end %>
 
           <div class="pt-2 border-t border-[var(--color-border)] text-center">
-            <.link navigate={~p"/sign-in"} class="text-xs text-[var(--color-text-muted)] hover:underline">
+            <.link
+              navigate={~p"/sign-in"}
+              class="text-xs text-[var(--color-text-muted)] hover:underline"
+            >
               Back to Sign In
             </.link>
           </div>

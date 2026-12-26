@@ -42,7 +42,10 @@ defmodule RedWeb.ProfileLive.Show do
     current_user = socket.assigns.current_user
     viewer_id = current_user && current_user.id
     is_owner? = not is_nil(viewer_id) and viewer_id == user.id
-    blocked? = not is_nil(viewer_id) and not is_owner? and Social.blocked_between?(viewer_id, user.id)
+
+    blocked? =
+      not is_nil(viewer_id) and not is_owner? and Social.blocked_between?(viewer_id, user.id)
+
     restricted? = blocked? or (user.is_private and not is_owner?)
 
     if restricted? do
@@ -61,7 +64,10 @@ defmodule RedWeb.ProfileLive.Show do
           else: Enum.filter(all_projects, &(&1.visibility == "public"))
 
       all_posts = Timeline.list_user_posts(user.id)
-      posts = if is_owner?, do: all_posts, else: Enum.filter(all_posts, &(&1.visibility == "public"))
+
+      posts =
+        if is_owner?, do: all_posts, else: Enum.filter(all_posts, &(&1.visibility == "public"))
+
       build_logs = Enum.filter(posts, &(&1.post_type == "build_log"))
 
       endorsements = Accounts.list_skill_endorsements(user.id, viewer_id)
@@ -80,7 +86,8 @@ defmodule RedWeb.ProfileLive.Show do
           if is_owner?, do: list, else: Enum.filter(list, &(&1.visibility == "public"))
         end)
 
-      following? = if viewer_id && not is_owner?, do: Social.following?(viewer_id, user.id), else: false
+      following? =
+        if viewer_id && not is_owner?, do: Social.following?(viewer_id, user.id), else: false
 
       breakdown =
         Oracle.reputation_breakdown(%{
@@ -283,7 +290,10 @@ defmodule RedWeb.ProfileLive.Show do
                 </:action>
               </DesignSystem.empty_state>
             <% @restricted? -> %>
-              <section id="private-profile-gate" class="red-surface rounded-2xl p-10 text-center space-y-3">
+              <section
+                id="private-profile-gate"
+                class="red-surface rounded-2xl p-10 text-center space-y-3"
+              >
                 <div class="mx-auto w-12 h-12 rounded-full bg-[var(--color-surface-alt)] flex items-center justify-center text-[var(--color-text-subtle)]">
                   <.icon name="hero-lock-closed" class="w-6 h-6" />
                 </div>
@@ -380,7 +390,9 @@ defmodule RedWeb.ProfileLive.Show do
                       <h1 class="text-2xl font-bold tracking-tight">
                         {@profile_user.display_name || @profile_user.username}
                       </h1>
-                      <DesignSystem.pill_badge tone="accent">{@reputation.level}</DesignSystem.pill_badge>
+                      <DesignSystem.pill_badge tone="accent">
+                        {@reputation.level}
+                      </DesignSystem.pill_badge>
                       <DesignSystem.pill_badge>Rep {@reputation.total}</DesignSystem.pill_badge>
                       <%= if @profile_user.is_private do %>
                         <DesignSystem.pill_badge tone="warning">Private</DesignSystem.pill_badge>
@@ -426,7 +438,10 @@ defmodule RedWeb.ProfileLive.Show do
                           class="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline"
                         >
                           <.icon name="hero-code-bracket" class="w-3.5 h-3.5" />
-                          GitHub{if(@profile_user.github_username, do: " (@#{@profile_user.github_username})", else: "")}
+                          GitHub{if(@profile_user.github_username,
+                            do: " (@#{@profile_user.github_username})",
+                            else: ""
+                          )}
                         </a>
                       <% end %>
                       <span>
@@ -436,7 +451,9 @@ defmodule RedWeb.ProfileLive.Show do
                         <strong class="text-[var(--color-text)]">{@following_count}</strong> following
                       </span>
                       <span>
-                        <strong class="text-[var(--color-text)]">{length(@joined_communities)}</strong>
+                        <strong class="text-[var(--color-text)]">
+                          {length(@joined_communities)}
+                        </strong>
                         communities
                       </span>
                     </div>
@@ -677,10 +694,15 @@ defmodule RedWeb.ProfileLive.Show do
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <%= for badge <- @achievements do %>
                             <div class="p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] flex items-start gap-2.5">
-                              <.icon name={badge.icon} class="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-0.5" />
+                              <.icon
+                                name={badge.icon}
+                                class="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-0.5"
+                              />
                               <div>
                                 <p class="text-sm font-semibold">{badge.title}</p>
-                                <p class="text-xs text-[var(--color-text-muted)]">{badge.description}</p>
+                                <p class="text-xs text-[var(--color-text-muted)]">
+                                  {badge.description}
+                                </p>
                               </div>
                             </div>
                           <% end %>

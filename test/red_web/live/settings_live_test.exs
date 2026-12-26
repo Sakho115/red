@@ -33,7 +33,9 @@ defmodule RedWeb.SettingsLiveTest do
       assert html =~ "Profile updated."
 
       view
-      |> form("#add-experience-form", exp: %{role: "Backend Lead", company: "Red", period: "2025"})
+      |> form("#add-experience-form",
+        exp: %{role: "Backend Lead", company: "Red", period: "2025"}
+      )
       |> render_submit()
 
       {:ok, reloaded} = Red.Accounts.get(user.id)
@@ -70,7 +72,9 @@ defmodule RedWeb.SettingsLiveTest do
       view |> element("button[role='tab'][phx-value-tab='notifications']") |> render_click()
 
       view
-      |> form("#notification-prefs-form", notifications: %{followers: "true", email_digest: "true"})
+      |> form("#notification-prefs-form",
+        notifications: %{followers: "true", email_digest: "true"}
+      )
       |> render_submit()
 
       {:ok, prefs_reloaded} = Red.Accounts.get(user.id)
