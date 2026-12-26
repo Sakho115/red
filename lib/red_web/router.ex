@@ -45,6 +45,7 @@ defmodule RedWeb.Router do
 
       live "/u/:username", ProfileLive.Show, :show
       live "/profile/:username", ProfileLive.Show, :show
+      live "/posts/:id", PostLive.Show, :show
     end
 
     live_session :app_session,

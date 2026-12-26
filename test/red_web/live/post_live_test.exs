@@ -92,5 +92,100 @@ defmodule RedWeb.PostLiveTest do
 
       assert html =~ "IPFS pinning is not configured on this server yet."
     end
+
+    test "creates and votes on a poll post in the feed", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      view |> element("#toggle-composer-btn") |> render_click()
+
+      view
+      |> form("#feed-post-form", post: %{post_type: "poll", body: "Best runtime?"})
+      |> render_change()
+
+      view
+      |> form("#feed-post-form",
+        post: %{
+          body: "Best runtime?",
+          post_type: "poll",
+          poll_option_1: "BEAM",
+          poll_option_2: "JVM"
+        }
+      )
+      |> render_submit()
+
+      assert render(view) =~ "Best runtime?"
+      assert render(view) =~ "BEAM"
+
+      view
+      |> element("button[phx-click='vote_poll'][phx-value-option='0']")
+      |> render_click()
+
+      assert render(view) =~ "100% (1)"
+    end
+
+    test "supports drafts tab and publishing drafts", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      view |> element("#toggle-composer-btn") |> render_click()
+
+      assert view
+             |> form("#feed-post-form",
+               post: %{body: "Drafted build update", status: "draft"}
+             )
+             |> render_submit() =~ "Draft saved."
+
+      view |> element("button[role='tab'][phx-value-tab='drafts']") |> render_click()
+      assert render(view) =~ "Drafted build update"
+
+      view |> element("button[phx-click='publish_draft']") |> render_click()
+      assert render(view) =~ "Draft published."
+    end
+
+    test "navigates to /posts/:id for nested comments, author edits, and isolation", %{
+      conn: conn,
+      user: author
+    } do
+      post = post_fixture(%{user_id: author.id, body: "Initial release notes"})
+      {:ok, view, html} = live(conn, ~p"/posts/#{post.id}")
+
+      assert html =~ "Initial release notes"
+
+      view
+      |> form("#post-comment-form", comment: %{body: "First comment"})
+      |> render_submit()
+
+      assert render(view) =~ "First comment"
+
+      view |> element("button[phx-click='start_reply']") |> render_click()
+
+      view
+      |> form("#reply-comment-form", reply: %{body: "Nested reply"})
+      |> render_submit()
+
+      assert render(view) =~ "Nested reply"
+
+      {:ok, quote_view, _} = live(conn, ~p"/posts/#{post.id}?quote=1")
+
+      assert {:error, {:live_redirect, %{to: "/posts/" <> _}}} =
+               quote_view
+               |> form("#quote-post-form", quote: %{body: "Quoting myself"})
+               |> render_submit()
+
+      {:ok, edit_view, _} = live(conn, ~p"/posts/#{post.id}?edit=1")
+
+      assert edit_view
+             |> form("#edit-post-form", post: %{body: "Edited release notes"})
+             |> render_submit() =~ "Edited release notes"
+
+      stranger = Red.AccountsFixtures.user_fixture()
+      stranger_conn = log_in_user(build_conn(), stranger)
+
+      private_post =
+        post_fixture(%{user_id: author.id, body: "Secret draft", visibility: "private"})
+
+      {:ok, _view, restricted_html} = live(stranger_conn, ~p"/posts/#{private_post.id}")
+      assert restricted_html =~ "Post unavailable"
+      refute restricted_html =~ "Secret draft"
+    end
   end
 end

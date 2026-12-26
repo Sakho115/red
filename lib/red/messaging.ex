@@ -7,8 +7,10 @@ defmodule Red.Messaging do
   alias Red.Repo
 
   alias Red.Communities.Channel
+  alias Red.Communities.ChannelMember
   alias Red.Messaging.Message
   alias Red.Messaging.Reaction
+  alias Red.Notifications
 
   def subscribe(channel_id) do
     Phoenix.PubSub.subscribe(Red.PubSub, "channels:#{channel_id}")
@@ -172,10 +174,41 @@ defmodule Red.Messaging do
 
   """
   def create_message(attrs) do
-    %Message{}
-    |> Message.changeset(attrs)
-    |> Repo.insert()
-    |> broadcast(:message_created)
+    case %Message{}
+         |> Message.changeset(attrs)
+         |> Repo.insert()
+         |> broadcast(:message_created) do
+      {:ok, %Message{} = message} ->
+        maybe_notify_dm_recipients(message)
+        {:ok, message}
+
+      error ->
+        error
+    end
+  end
+
+  defp maybe_notify_dm_recipients(%Message{} = message) do
+    with %Channel{type: :dm} <- Repo.get(Channel, message.channel_id),
+         sender when not is_nil(sender) <- Repo.get(Red.Accounts.User, message.user_id) do
+      recipient_ids =
+        from(m in ChannelMember,
+          where: m.channel_id == ^message.channel_id and m.user_id != ^message.user_id,
+          select: m.user_id
+        )
+        |> Repo.all()
+
+      Enum.each(recipient_ids, fn recipient_id ->
+        Notifications.notify_for_event(recipient_id, :direct_message, %{
+          actor_id: message.user_id,
+          title: "New message from @#{sender.username}",
+          body: String.slice(message.content || "", 0, 120),
+          link: "/dms/#{message.channel_id}",
+          dedup_key: "dm:#{message.channel_id}:#{message.user_id}"
+        })
+      end)
+    else
+      _ -> :ok
+    end
   end
 
   @doc """

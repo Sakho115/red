@@ -1,14 +1,16 @@
 defmodule RedWeb.FeedLive do
   @moduledoc """
   Main Project Red social feed LiveView.
-  Supports `For You`, `Following`, `Latest`, `Trending`, and `Build Logs` tabs,
-  post creation, real-time PubSub updates, cursor pagination, likes, bookmarks,
-  optional IPFS pinning requests, and reporting.
+  Supports `For You`, `Following`, `Latest`, `Trending`, `Build Logs`, `Interests`,
+  `Communities`, `Projects`, and `Drafts` tabs, rich post publishing (text, build logs,
+  polls, code snippets, image uploads, drafts, scheduled posts), cursor pagination,
+  real-time updates, reactions, reposts, bookmarks, pinning, hiding, and reporting.
   """
   use RedWeb, :live_view
 
   alias Red.Accounts
   alias Red.Notifications
+  alias Red.Repo
   alias Red.Social.Post
   alias Red.Social.Timeline
   alias RedWeb.DesignSystem
@@ -18,7 +20,23 @@ defmodule RedWeb.FeedLive do
     {:following, "Following"},
     {:latest, "Latest"},
     {:trending, "Trending"},
-    {:build_logs, "Build Logs"}
+    {:build_logs, "Build Logs"},
+    {:interests, "Interests"},
+    {:communities, "Communities"},
+    {:projects, "Projects"},
+    {:drafts, "Drafts"}
+  ]
+
+  @code_languages [
+    {"Plain / Text", "text"},
+    {"Elixir", "elixir"},
+    {"TypeScript / JS", "typescript"},
+    {"Rust", "rust"},
+    {"Python", "python"},
+    {"Go", "go"},
+    {"SQL", "sql"},
+    {"Solidity", "solidity"},
+    {"Bash", "bash"}
   ]
 
   @impl true
@@ -27,27 +45,47 @@ defmodule RedWeb.FeedLive do
 
     if connected?(socket) do
       Timeline.subscribe()
+      Notifications.subscribe(user.id)
     end
 
     posts = Timeline.list_tab_feed(user.id, :for_you, limit: 20)
-    next_cursor = cursor_for(posts)
 
     {:ok,
      socket
      |> assign(:page_title, "Home Feed")
      |> assign(:tabs, @tabs)
+     |> assign(:code_languages, @code_languages)
      |> assign(:active_tab, :for_you)
      |> assign(:composer_open, false)
+     |> assign(:composer_post_type, "text")
      |> assign(:post_form, to_form(Timeline.change_post(%Post{})))
-     |> assign(:next_cursor, next_cursor)
+     |> assign(:drafts, [])
+     |> assign(:next_cursor, cursor_for(posts))
      |> assign(:posts_empty?, posts == [])
      |> assign(:trending_hashtags, Timeline.trending_hashtags(8))
      |> assign(:suggested_users, Accounts.list_suggested_users(user.id, 5))
      |> assign(:unread_count, Notifications.get_unread_count(user.id))
+     |> allow_upload(:post_images,
+       accept: ~w(.jpg .jpeg .png .webp .gif),
+       max_entries: 4,
+       max_file_size: 5_000_000
+     )
      |> stream(:posts, posts, reset: true)}
   end
 
   @impl true
+  def handle_event("switch_tab", %{"tab" => "drafts"}, socket) do
+    drafts = Timeline.list_user_drafts(socket.assigns.current_user.id)
+
+    {:noreply,
+     socket
+     |> assign(:active_tab, :drafts)
+     |> assign(:drafts, drafts)
+     |> assign(:next_cursor, nil)
+     |> assign(:posts_empty?, false)
+     |> stream(:posts, [], reset: true)}
+  end
+
   def handle_event("switch_tab", %{"tab" => tab_str}, socket) do
     tab = parse_tab(tab_str)
     posts = Timeline.list_tab_feed(socket.assigns.current_user.id, tab, limit: 20)
@@ -64,13 +102,22 @@ defmodule RedWeb.FeedLive do
     {:noreply, assign(socket, :composer_open, !socket.assigns.composer_open)}
   end
 
+  def handle_event("cancel_upload", %{"ref" => ref}, socket) do
+    {:noreply, cancel_upload(socket, :post_images, ref)}
+  end
+
   def handle_event("validate_post", %{"post" => params}, socket) do
+    merged = enrich_post_params(params, socket.assigns.current_user.id, [])
+
     changeset =
       %Post{}
-      |> Timeline.change_post(Map.put(params, "user_id", socket.assigns.current_user.id))
+      |> Timeline.change_post(merged)
       |> Map.put(:action, :validate)
 
-    {:noreply, assign(socket, :post_form, to_form(changeset))}
+    {:noreply,
+     socket
+     |> assign(:composer_post_type, Map.get(params, "post_type", "text"))
+     |> assign(:post_form, to_form(changeset))}
   end
 
   def handle_event("create_post", %{"post" => params}, socket) do
@@ -89,27 +136,64 @@ defmodule RedWeb.FeedLive do
          )}
 
       {:ok, :clean} ->
-        attrs =
-          params
-          |> Map.put("user_id", user.id)
-          |> Map.put_new("status", "published")
+        uploaded_urls = consume_post_images(socket)
+        attrs = enrich_post_params(params, user.id, uploaded_urls)
 
         case Timeline.create_post(attrs) do
-          {:ok, post} ->
-            preloaded = Red.Repo.preload(post, [:user, :project])
+          {:ok, %Post{status: "published"} = post} ->
+            preloaded = preload_card(post)
 
             {:noreply,
              socket
              |> assign(:composer_open, false)
+             |> assign(:composer_post_type, "text")
              |> assign(:posts_empty?, false)
              |> assign(:post_form, to_form(Timeline.change_post(%Post{})))
              |> assign(:trending_hashtags, Timeline.trending_hashtags(8))
              |> stream_insert(:posts, preloaded, at: 0)
              |> put_flash(:info, "Post published.")}
 
+          {:ok, %Post{status: "draft"}} ->
+            drafts = Timeline.list_user_drafts(user.id)
+
+            {:noreply,
+             socket
+             |> assign(:composer_open, false)
+             |> assign(:drafts, drafts)
+             |> assign(:post_form, to_form(Timeline.change_post(%Post{})))
+             |> put_flash(:info, "Draft saved.")}
+
+          {:ok, %Post{status: "scheduled"}} ->
+            drafts = Timeline.list_user_drafts(user.id)
+
+            {:noreply,
+             socket
+             |> assign(:composer_open, false)
+             |> assign(:drafts, drafts)
+             |> assign(:post_form, to_form(Timeline.change_post(%Post{})))
+             |> put_flash(:info, "Post scheduled.")}
+
           {:error, changeset} ->
             {:noreply, assign(socket, :post_form, to_form(changeset))}
         end
+    end
+  end
+
+  def handle_event("publish_draft", %{"id" => post_id}, socket) do
+    user = socket.assigns.current_user
+    post = Timeline.get_post!(post_id)
+
+    case Timeline.publish_draft_post(post, user.id) do
+      :ok ->
+        drafts = Timeline.list_user_drafts(user.id)
+
+        {:noreply,
+         socket
+         |> assign(:drafts, drafts)
+         |> put_flash(:info, "Draft published.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Could not publish draft.")}
     end
   end
 
@@ -135,12 +219,96 @@ defmodule RedWeb.FeedLive do
   def handle_event("toggle_like", %{"id" => post_id}, socket) do
     case Timeline.toggle_reaction(post_id, socket.assigns.current_user.id, "like") do
       {:ok, _res} ->
-        updated = Timeline.get_post!(post_id) |> Red.Repo.preload([:user, :project])
+        updated = Timeline.get_post!(post_id) |> preload_card()
         {:noreply, stream_insert(socket, :posts, updated)}
 
       _ ->
         {:noreply, socket}
     end
+  end
+
+  def handle_event("vote_poll", %{"id" => post_id, "option" => opt_str}, socket) do
+    with {idx, ""} <- Integer.parse(opt_str),
+         {:ok, _vote} <- Timeline.vote_poll(post_id, socket.assigns.current_user.id, idx) do
+      updated = Timeline.get_post!(post_id) |> preload_card()
+
+      {:noreply,
+       socket
+       |> stream_insert(:posts, updated)
+       |> put_flash(:info, "Vote recorded.")}
+    else
+      {:error, :poll_expired} ->
+        {:noreply, put_flash(socket, :error, "This poll has closed.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "You have already voted on this poll.")}
+    end
+  end
+
+  def handle_event("repost", %{"id" => post_id}, socket) do
+    case Timeline.repost_post(socket.assigns.current_user.id, post_id) do
+      {:ok, repost} ->
+        {:noreply,
+         socket
+         |> stream_insert(:posts, preload_card(repost), at: 0)
+         |> put_flash(:info, "Reposted to your timeline.")}
+
+      {:error, :already_reposted} ->
+        {:noreply, put_flash(socket, :info, "You already reposted this post.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Unable to repost this post.")}
+    end
+  end
+
+  def handle_event("pin_post", %{"id" => post_id}, socket) do
+    user = socket.assigns.current_user
+
+    case Accounts.pin_post_for_user(user, post_id) do
+      {:ok, updated_user} ->
+        {:noreply,
+         socket
+         |> assign(:current_user, updated_user)
+         |> put_flash(:info, "Pinned post to your profile.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Could not pin post.")}
+    end
+  end
+
+  def handle_event("delete_post", %{"id" => post_id}, socket) do
+    user = socket.assigns.current_user
+    post = Timeline.get_post!(post_id)
+
+    case Timeline.delete_post_authorized(post, user) do
+      {:ok, deleted} ->
+        drafts =
+          if socket.assigns.active_tab == :drafts do
+            Timeline.list_user_drafts(user.id)
+          else
+            socket.assigns.drafts
+          end
+
+        {:noreply,
+         socket
+         |> assign(:drafts, drafts)
+         |> stream_delete(:posts, deleted)
+         |> put_flash(:info, "Post deleted.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "You are not authorized to delete this post.")}
+    end
+  end
+
+  def handle_event("hide_post", %{"id" => post_id}, socket) do
+    user = socket.assigns.current_user
+    _ = Timeline.hide_post(post_id, user.id)
+    post = Timeline.get_post!(post_id)
+
+    {:noreply,
+     socket
+     |> stream_delete(:posts, post)
+     |> put_flash(:info, "Post hidden from your feed.")}
   end
 
   def handle_event("toggle_bookmark", %{"id" => post_id}, socket) do
@@ -201,7 +369,7 @@ defmodule RedWeb.FeedLive do
       {:noreply,
        socket
        |> assign(:posts_empty?, false)
-       |> stream_insert(:posts, post, at: 0)}
+       |> stream_insert(:posts, preload_card(post), at: 0)}
     else
       {:noreply, socket}
     end
@@ -211,12 +379,95 @@ defmodule RedWeb.FeedLive do
     {:noreply, stream_delete(socket, :posts, post)}
   end
 
+  def handle_info({Red.Notifications, _, _}, socket) do
+    {:noreply,
+     assign(socket, :unread_count, Notifications.get_unread_count(socket.assigns.current_user.id))}
+  end
+
+  def handle_info(:notifications_cleared, socket) do
+    {:noreply, assign(socket, :unread_count, 0)}
+  end
+
   def handle_info(_msg, socket), do: {:noreply, socket}
+
+  defp preload_card(post) do
+    Repo.preload(post, [:user, :project, [repost_of: :user], [quote_of: :user], :poll_votes])
+  end
+
+  defp consume_post_images(socket) do
+    upload_dir = Path.join(:code.priv_dir(:red), "static/uploads")
+    File.mkdir_p!(upload_dir)
+
+    consume_uploaded_entries(socket, :post_images, fn %{path: tmp_path}, entry ->
+      ext = Path.extname(entry.client_name) |> String.downcase()
+      ext = if ext in ~w(.jpg .jpeg .png .webp .gif), do: ext, else: ".png"
+      filename = "post_#{Ecto.ULID.generate()}#{ext}"
+      dest = Path.join(upload_dir, filename)
+      File.cp!(tmp_path, dest)
+      {:ok, "/uploads/#{filename}"}
+    end)
+  end
+
+  defp enrich_post_params(params, user_id, uploaded_urls) do
+    poll_opts =
+      case Map.get(params, "poll_options") do
+        list when is_list(list) ->
+          list
+
+        _ ->
+          1..4
+          |> Enum.map(&Map.get(params, "poll_option_#{&1}", ""))
+          |> Enum.reject(&(String.trim(&1) == ""))
+      end
+
+    alt_text = Map.get(params, "alt_text", "") |> String.trim()
+    alt_texts = if alt_text != "" and uploaded_urls != [], do: [alt_text], else: []
+
+    scheduled_for = parse_scheduled_at(Map.get(params, "scheduled_for"))
+    status = Map.get(params, "status", "published")
+
+    status =
+      if status in ~w(published draft scheduled), do: status, else: "published"
+
+    params
+    |> Map.put("user_id", user_id)
+    |> Map.put("status", status)
+    |> Map.put("poll_options", poll_opts)
+    |> Map.put("scheduled_for", scheduled_for)
+    |> maybe_merge_uploads(uploaded_urls, alt_texts)
+  end
+
+  defp maybe_merge_uploads(params, [], _alt), do: params
+
+  defp maybe_merge_uploads(params, urls, alt_texts) do
+    existing = Map.get(params, "media_urls", [])
+
+    params
+    |> Map.put("media_urls", existing ++ urls)
+    |> Map.put("alt_texts", alt_texts)
+    |> Map.update("post_type", "image", fn pt -> if pt == "text", do: "image", else: pt end)
+  end
+
+  defp parse_scheduled_at(val) when val in [nil, ""], do: nil
+
+  defp parse_scheduled_at(val) when is_binary(val) do
+    iso = if String.length(val) == 16, do: "#{val}:00Z", else: "#{val}Z"
+
+    case DateTime.from_iso8601(iso) do
+      {:ok, dt, _} -> dt
+      _ -> nil
+    end
+  end
+
+  defp parse_scheduled_at(_), do: nil
 
   defp parse_tab("following"), do: :following
   defp parse_tab("latest"), do: :latest
   defp parse_tab("trending"), do: :trending
   defp parse_tab("build_logs"), do: :build_logs
+  defp parse_tab("interests"), do: :interests
+  defp parse_tab("communities"), do: :communities
+  defp parse_tab("projects"), do: :projects
   defp parse_tab(_), do: :for_you
 
   defp cursor_for([]), do: nil
@@ -240,7 +491,7 @@ defmodule RedWeb.FeedLive do
             <section class="lg:col-span-8 space-y-5 min-w-0">
               <DesignSystem.page_header
                 title="Home Feed"
-                subtitle="Updates, build logs, and conversations from your network."
+                subtitle="Updates, build logs, polls, and conversations from your network."
               >
                 <:actions>
                   <button
@@ -266,8 +517,8 @@ defmodule RedWeb.FeedLive do
                   <.input
                     field={@post_form[:body]}
                     type="textarea"
-                    label="Share an update, idea, or build log"
-                    placeholder="What are you working on? Use #hashtags to help people discover it."
+                    label="Share an update, idea, poll, or build log"
+                    placeholder="What are you working on? Mention @developers or #hashtags."
                     required
                   />
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -279,6 +530,8 @@ defmodule RedWeb.FeedLive do
                         {"Text", "text"},
                         {"Build Log", "build_log"},
                         {"Project Update", "project"},
+                        {"Poll", "poll"},
+                        {"Image", "image"},
                         {"Link Preview", "link_preview"},
                         {"Announcement", "announcement"}
                       ]}
@@ -294,11 +547,73 @@ defmodule RedWeb.FeedLive do
                       ]}
                     />
                     <.input
+                      field={@post_form[:status]}
+                      type="select"
+                      label="Publishing mode"
+                      options={[
+                        {"Publish now", "published"},
+                        {"Save as draft", "draft"},
+                        {"Schedule", "scheduled"}
+                      ]}
+                    />
+                  </div>
+
+                  <%= if @composer_post_type == "poll" do %>
+                    <div class="p-3 rounded-xl bg-[var(--color-surface-alt)] border border-[var(--color-border)] space-y-2">
+                      <p class="text-xs font-semibold text-[var(--color-text)]">Poll options (2–4)</p>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          name="post[poll_option_1]"
+                          placeholder="Option 1"
+                          class="red-input text-xs py-1.5 px-2.5"
+                        />
+                        <input
+                          type="text"
+                          name="post[poll_option_2]"
+                          placeholder="Option 2"
+                          class="red-input text-xs py-1.5 px-2.5"
+                        />
+                        <input
+                          type="text"
+                          name="post[poll_option_3]"
+                          placeholder="Option 3 (optional)"
+                          class="red-input text-xs py-1.5 px-2.5"
+                        />
+                        <input
+                          type="text"
+                          name="post[poll_option_4]"
+                          placeholder="Option 4 (optional)"
+                          class="red-input text-xs py-1.5 px-2.5"
+                        />
+                      </div>
+                    </div>
+                  <% end %>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <.input
+                      field={@post_form[:code_language]}
+                      type="select"
+                      label="Code language"
+                      options={@code_languages}
+                    />
+                    <.input
                       field={@post_form[:content_warning]}
                       type="text"
                       label="Content warning (optional)"
                     />
+                    <div>
+                      <label class="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                        Schedule date (optional)
+                      </label>
+                      <input
+                        type="datetime-local"
+                        name="post[scheduled_for]"
+                        class="red-input text-xs py-1.5 px-2.5 w-full"
+                      />
+                    </div>
                   </div>
+
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <.input
                       field={@post_form[:github_url]}
@@ -311,6 +626,42 @@ defmodule RedWeb.FeedLive do
                       label="Code snippet (optional)"
                     />
                   </div>
+
+                  <div class="rounded-xl border border-dashed border-[var(--color-border-strong)] p-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-medium text-[var(--color-text-muted)]">
+                        Attach images (PNG/JPG/WEBP/GIF, up to 4)
+                      </span>
+                      <.live_file_input
+                        upload={@uploads.post_images}
+                        class="text-xs text-[var(--color-text-muted)]"
+                      />
+                    </div>
+                    <%= if @uploads.post_images.entries != [] do %>
+                      <div class="space-y-2">
+                        <%= for entry <- @uploads.post_images.entries do %>
+                          <div class="flex items-center justify-between gap-2 text-xs bg-[var(--color-surface-alt)] px-2.5 py-1.5 rounded-lg">
+                            <span class="truncate">{entry.client_name}</span>
+                            <button
+                              type="button"
+                              phx-click="cancel_upload"
+                              phx-value-ref={entry.ref}
+                              class="text-[var(--color-danger)] hover:underline cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        <% end %>
+                        <input
+                          type="text"
+                          name="post[alt_text]"
+                          placeholder="Accessible image description (alt text)"
+                          class="red-input text-xs py-1.5 px-2.5 w-full"
+                        />
+                      </div>
+                    <% end %>
+                  </div>
+
                   <div class="flex justify-end gap-2">
                     <button
                       type="button"
@@ -353,47 +704,90 @@ defmodule RedWeb.FeedLive do
                 <% end %>
               </div>
 
-              <div id="feed-posts" phx-update="stream" class="space-y-4">
-                <div :for={{dom_id, post} <- @streams.posts} id={dom_id}>
-                  <DesignSystem.social_post_card
-                    id={"post-card-#{post.id}"}
-                    post={post}
-                    current_user={@current_user}
-                  />
+              <%= if @active_tab == :drafts do %>
+                <div id="drafts-list" class="space-y-3">
+                  <%= if @drafts == [] do %>
+                    <DesignSystem.empty_state
+                      icon="hero-document-text"
+                      title="No drafts or scheduled posts"
+                      description="Save a post as a draft or schedule it for later from the composer."
+                    />
+                  <% else %>
+                    <%= for draft <- @drafts do %>
+                      <div class="red-surface rounded-xl p-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <DesignSystem.pill_badge tone="warning">
+                            {draft.status}
+                          </DesignSystem.pill_badge>
+                          <div class="flex items-center gap-2 text-xs">
+                            <button
+                              type="button"
+                              phx-click="publish_draft"
+                              phx-value-id={draft.id}
+                              class="red-btn-primary px-3 py-1 text-xs cursor-pointer"
+                            >
+                              Publish now
+                            </button>
+                            <button
+                              type="button"
+                              phx-click="delete_post"
+                              phx-value-id={draft.id}
+                              class="text-[var(--color-danger)] hover:underline cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                        <p class="text-sm text-[var(--color-text)] whitespace-pre-wrap">
+                          {draft.body}
+                        </p>
+                      </div>
+                    <% end %>
+                  <% end %>
                 </div>
-              </div>
+              <% else %>
+                <div id="feed-posts" phx-update="stream" class="space-y-4">
+                  <div :for={{dom_id, post} <- @streams.posts} id={dom_id}>
+                    <DesignSystem.social_post_card
+                      id={"post-card-#{post.id}"}
+                      post={post}
+                      current_user={@current_user}
+                    />
+                  </div>
+                </div>
 
-              <%= if @posts_empty? do %>
-                <DesignSystem.empty_state
-                  icon="hero-newspaper"
-                  title="No posts yet in this feed"
-                  description="Share your first update or follow builders from Explore to fill your timeline."
-                >
-                  <:action>
+                <%= if @posts_empty? do %>
+                  <DesignSystem.empty_state
+                    icon="hero-newspaper"
+                    title="No posts yet in this feed"
+                    description="Share your first update or follow builders from Explore to fill your timeline."
+                  >
+                    <:action>
+                      <button
+                        type="button"
+                        phx-click="toggle_composer"
+                        class="red-btn-primary px-4 py-2 text-sm cursor-pointer"
+                      >
+                        Write a post
+                      </button>
+                      <.link navigate={~p"/explore"} class="red-btn-secondary px-4 py-2 text-sm">
+                        Explore community
+                      </.link>
+                    </:action>
+                  </DesignSystem.empty_state>
+                <% end %>
+
+                <%= if @next_cursor do %>
+                  <div class="pt-2 text-center">
                     <button
                       type="button"
-                      phx-click="toggle_composer"
-                      class="red-btn-primary px-4 py-2 text-sm cursor-pointer"
+                      phx-click="load_more"
+                      class="red-btn-secondary px-5 py-2 text-sm cursor-pointer"
                     >
-                      Write a post
+                      Load more posts
                     </button>
-                    <.link navigate={~p"/explore"} class="red-btn-secondary px-4 py-2 text-sm">
-                      Explore community
-                    </.link>
-                  </:action>
-                </DesignSystem.empty_state>
-              <% end %>
-
-              <%= if @next_cursor do %>
-                <div class="pt-2 text-center">
-                  <button
-                    type="button"
-                    phx-click="load_more"
-                    class="red-btn-secondary px-5 py-2 text-sm cursor-pointer"
-                  >
-                    Load more posts
-                  </button>
-                </div>
+                  </div>
+                <% end %>
               <% end %>
             </section>
 

@@ -21,7 +21,24 @@ defmodule Red.Social do
   Follows a user.
   """
   def follow_user(follower_id, following_id) do
-    create_follow(%{follower_id: follower_id, following_id: following_id})
+    case create_follow(%{follower_id: follower_id, following_id: following_id}) do
+      {:ok, follow} ->
+        if follower = Repo.get(User, follower_id) do
+          _ =
+            Red.Notifications.notify_for_event(following_id, :follow, %{
+              actor_id: follower_id,
+              title: "@#{follower.username} followed you",
+              body: "Check out their developer profile and latest posts.",
+              link: "/u/#{follower.username}",
+              dedup_key: "follow:#{follower_id}"
+            })
+        end
+
+        {:ok, follow}
+
+      error ->
+        error
+    end
   end
 
   def create_follow(attrs) do
@@ -125,6 +142,18 @@ defmodule Red.Social do
                {:ok, f2} <- Repo.insert(f2_changeset) do
             broadcast_friendship_change(f1, :request_sent)
             broadcast_friendship_change(f2, :request_received)
+
+            if sender = Repo.get(User, user_id) do
+              _ =
+                Red.Notifications.notify_for_event(target_user.id, :friend_request, %{
+                  actor_id: user_id,
+                  title: "@#{sender.username} sent a friend request",
+                  body: "Visit their profile to connect.",
+                  link: "/u/#{sender.username}",
+                  dedup_key: "friend_req:#{user_id}"
+                })
+            end
+
             f1
           else
             {:error, reason} -> Repo.rollback(reason)
@@ -153,6 +182,17 @@ defmodule Red.Social do
 
           broadcast_friendship_change(f1, :request_accepted)
           broadcast_friendship_change(f2, :request_accepted)
+
+          if acceptor = Repo.get(User, user_id) do
+            _ =
+              Red.Notifications.notify_for_event(friend_id, :friend_request_accepted, %{
+                actor_id: user_id,
+                title: "@#{acceptor.username} accepted your friend request",
+                body: "You are now connected.",
+                link: "/u/#{acceptor.username}",
+                dedup_key: "friend_accept:#{user_id}"
+              })
+          end
 
           :ok
 

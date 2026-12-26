@@ -216,20 +216,41 @@ defmodule RedWeb.DesignSystem do
   attr :show_actions, :boolean, default: true
 
   def social_post_card(assigns) do
-    author = Map.get(assigns.post, :user)
+    post = assigns.post
+    repost_origin = loaded_assoc(Map.get(post, :repost_of))
+    quote_origin = loaded_assoc(Map.get(post, :quote_of))
+    display_post = repost_origin || post
+
+    author = loaded_assoc(Map.get(display_post, :user)) || loaded_assoc(Map.get(post, :user))
+    reposter = if repost_origin, do: loaded_assoc(Map.get(post, :user)), else: nil
+
     author_name = (author && (author.display_name || author.username)) || "Member"
     author_handle = (author && author.username) || "member"
     author_avatar = author && author.avatar_url
-    rank_reasons = Map.get(assigns.post, :rank_reasons, [])
-    hashtags = Map.get(assigns.post, :hashtags, []) || []
+    rank_reasons = Map.get(post, :rank_reasons, [])
+    hashtags = Map.get(display_post, :hashtags, []) || []
+    media_urls = Map.get(display_post, :media_urls, []) || []
+    alt_texts = Map.get(display_post, :alt_texts, []) || []
+    viewer_id = assigns.current_user && assigns.current_user.id
+    poll_info = build_poll_info(display_post, viewer_id)
+    is_author? = not is_nil(viewer_id) and post.user_id == viewer_id
+    card_uid = assigns.id || post.id
 
     assigns =
       assign(assigns,
+        display_post: display_post,
+        quote_origin: quote_origin,
+        reposter: reposter,
         author_name: author_name,
         author_handle: author_handle,
         author_avatar: author_avatar,
         rank_reasons: rank_reasons,
-        hashtags: hashtags
+        hashtags: hashtags,
+        media_urls: media_urls,
+        alt_texts: alt_texts,
+        poll_info: poll_info,
+        is_author?: is_author?,
+        card_uid: card_uid
       )
 
     ~H"""
@@ -237,6 +258,13 @@ defmodule RedWeb.DesignSystem do
       id={@id}
       class="red-surface rounded-xl p-4 sm:p-5 transition-colors hover:border-[var(--color-border-strong)]"
     >
+      <%= if @reposter do %>
+        <div class="mb-2 flex items-center gap-1.5 text-xs text-[var(--color-text-subtle)]">
+          <.icon name="hero-arrow-path-rounded-square" class="w-3.5 h-3.5" />
+          <span>Reposted by @{@reposter.username}</span>
+        </div>
+      <% end %>
+
       <div class="flex items-start gap-3">
         <.link navigate={~p"/u/#{@author_handle}"} class="shrink-0">
           <.avatar src={@author_avatar} name={@author_name} size="md" />
@@ -253,15 +281,20 @@ defmodule RedWeb.DesignSystem do
               </.link>
               <span class="text-xs text-[var(--color-text-subtle)] truncate">@{@author_handle}</span>
               <%= if Map.get(@post, :inserted_at) do %>
-                <span class="text-xs text-[var(--color-text-subtle)]">
+                <.link
+                  navigate={~p"/posts/#{@post.id}"}
+                  class="text-xs text-[var(--color-text-subtle)] hover:underline"
+                >
                   · {Calendar.strftime(@post.inserted_at, "%b %d")}
-                </span>
+                </.link>
               <% end %>
             </div>
 
             <div class="flex items-center gap-1.5">
-              <%= if Map.get(@post, :post_type) && @post.post_type != "text" do %>
-                <.pill_badge tone="accent">{String.replace(@post.post_type, "_", " ")}</.pill_badge>
+              <%= if Map.get(@display_post, :post_type) && @display_post.post_type != "text" do %>
+                <.pill_badge tone="accent">
+                  {String.replace(@display_post.post_type, "_", " ")}
+                </.pill_badge>
               <% end %>
               <%= if Map.get(@post, :ipfs_pin_status) == "pinned" && Map.get(@post, :ipfs_cid) do %>
                 <.pill_badge tone="success">IPFS pinned</.pill_badge>
@@ -269,29 +302,114 @@ defmodule RedWeb.DesignSystem do
             </div>
           </div>
 
-          <%= if Map.get(@post, :content_warning) && @post.content_warning != "" do %>
+          <%= if Map.get(@display_post, :content_warning) && @display_post.content_warning != "" do %>
             <div class="mt-2 px-3 py-1.5 rounded-lg bg-[var(--color-warning-soft)] text-[var(--color-warning)] text-xs font-medium">
-              Content notice: {@post.content_warning}
+              Content notice: {@display_post.content_warning}
             </div>
           <% end %>
 
           <p class="mt-2 text-sm leading-relaxed text-[var(--color-text)] whitespace-pre-wrap break-words">
-            {@post.body}
+            {@display_post.body}
           </p>
 
-          <%= if Map.get(@post, :code_snippet) && @post.code_snippet != "" do %>
-            <pre class="mt-3 p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] overflow-x-auto text-xs font-mono text-[var(--color-text)]"><code>{@post.code_snippet}</code></pre>
+          <%= if @media_urls != [] do %>
+            <div class={[
+              "mt-3 grid gap-2",
+              if(length(@media_urls) == 1, do: "grid-cols-1", else: "grid-cols-2")
+            ]}>
+              <%= for {url, idx} <- Enum.with_index(@media_urls) do %>
+                <img
+                  src={url}
+                  alt={Enum.at(@alt_texts, idx) || "Post attachment #{idx + 1}"}
+                  loading="lazy"
+                  class="w-full max-h-80 object-cover rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-alt)]"
+                />
+              <% end %>
+            </div>
           <% end %>
 
-          <%= if Map.get(@post, :github_url) && @post.github_url != "" do %>
+          <%= if Map.get(@display_post, :code_snippet) && @display_post.code_snippet != "" do %>
+            <div class="mt-3 rounded-lg border border-[var(--color-border)] overflow-hidden bg-[var(--color-surface-alt)]">
+              <div class="px-3 py-1.5 border-b border-[var(--color-border)] flex items-center justify-between text-[11px] text-[var(--color-text-subtle)]">
+                <span class="font-mono uppercase tracking-wide">
+                  {Map.get(@display_post, :code_language) || "code"}
+                </span>
+                <button
+                  type="button"
+                  id={"copy-code-#{@card_uid}"}
+                  phx-hook="CopyText"
+                  data-copy={@display_post.code_snippet}
+                  class="hover:text-[var(--color-text)] font-medium cursor-pointer"
+                >
+                  Copy
+                </button>
+              </div>
+              <pre class="p-3 overflow-x-auto text-xs font-mono text-[var(--color-text)] leading-relaxed"><code>{@display_post.code_snippet}</code></pre>
+            </div>
+          <% end %>
+
+          <%= if @poll_info.options != [] do %>
+            <div class="mt-3 space-y-2 rounded-xl border border-[var(--color-border)] p-3 bg-[var(--color-surface-alt)]">
+              <%= for opt <- @poll_info.options do %>
+                <button
+                  type="button"
+                  phx-click="vote_poll"
+                  phx-value-id={@display_post.id}
+                  phx-value-option={opt.index}
+                  class={[
+                    "w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors relative overflow-hidden cursor-pointer",
+                    if(@poll_info.viewer_vote == opt.index,
+                      do: "border-[var(--color-primary)] font-semibold",
+                      else: "border-[var(--color-border)] hover:border-[var(--color-border-strong)]"
+                    )
+                  ]}
+                >
+                  <div
+                    class="absolute inset-y-0 left-0 bg-[var(--color-primary-soft)] transition-all"
+                    style={"width: #{opt.percent}%"}
+                  />
+                  <div class="relative flex items-center justify-between gap-2">
+                    <span>{opt.label}</span>
+                    <span class="text-[var(--color-text-subtle)]">
+                      {opt.percent}% ({opt.count})
+                    </span>
+                  </div>
+                </button>
+              <% end %>
+              <p class="text-[11px] text-[var(--color-text-subtle)]">
+                {@poll_info.total} {if(@poll_info.total == 1, do: "vote", else: "votes")}
+                {if(@poll_info.expired?, do: "· Poll closed", else: "")}
+              </p>
+            </div>
+          <% end %>
+
+          <%= if @quote_origin do %>
+            <% q_author = loaded_assoc(Map.get(@quote_origin, :user)) %>
+            <.link
+              navigate={~p"/posts/#{@quote_origin.id}"}
+              class="mt-3 block rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-alt)] p-3 hover:border-[var(--color-border-strong)]"
+            >
+              <p class="text-xs font-semibold text-[var(--color-text)]">
+                {(q_author && (q_author.display_name || q_author.username)) || "Developer"}
+                <span class="font-normal text-[var(--color-text-subtle)]">
+                  @{(q_author && q_author.username) || "member"}
+                </span>
+              </p>
+              <p class="mt-1 text-xs text-[var(--color-text-muted)] line-clamp-3">
+                {@quote_origin.body}
+              </p>
+            </.link>
+          <% end %>
+
+          <%= if Map.get(@display_post, :github_url) && @display_post.github_url != "" do %>
             <a
-              href={@post.github_url}
+              href={@display_post.github_url}
               target="_blank"
               rel="noopener noreferrer"
               class="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-accent)] hover:underline"
             >
               <.icon name="hero-link" class="w-3.5 h-3.5" />
-              {@post.github_url}
+              {@display_post.github_url}
             </a>
           <% end %>
 
@@ -315,7 +433,7 @@ defmodule RedWeb.DesignSystem do
           <% end %>
 
           <%= if @show_actions && @current_user do %>
-            <div class="mt-3 pt-3 border-t border-[var(--color-border)] flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-muted)]">
+            <div class="mt-3 pt-3 border-t border-[var(--color-border)] flex flex-wrap items-center gap-3.5 text-xs text-[var(--color-text-muted)]">
               <button
                 type="button"
                 phx-click="toggle_like"
@@ -327,10 +445,32 @@ defmodule RedWeb.DesignSystem do
                 <span>{Map.get(@post, :likes_count, 0)}</span>
               </button>
 
-              <span class="inline-flex items-center gap-1.5">
+              <.link
+                navigate={~p"/posts/#{@post.id}"}
+                class="inline-flex items-center gap-1.5 hover:text-[var(--color-text)] transition-colors"
+                aria-label="View comments and replies"
+              >
                 <.icon name="hero-chat-bubble-left" class="w-4 h-4" />
                 <span>{Map.get(@post, :comments_count, 0)}</span>
-              </span>
+              </.link>
+
+              <button
+                type="button"
+                phx-click="repost"
+                phx-value-id={@display_post.id}
+                class="inline-flex items-center gap-1.5 hover:text-[var(--color-success)] transition-colors cursor-pointer"
+                aria-label="Repost"
+              >
+                <.icon name="hero-arrow-path-rounded-square" class="w-4 h-4" />
+                <span>{Map.get(@display_post, :reposts_count, 0)}</span>
+              </button>
+
+              <.link
+                navigate={~p"/posts/#{@display_post.id}?quote=1"}
+                class="inline-flex items-center gap-1 hover:text-[var(--color-accent)] transition-colors"
+              >
+                Quote
+              </.link>
 
               <button
                 type="button"
@@ -354,16 +494,52 @@ defmodule RedWeb.DesignSystem do
                 <span>IPFS</span>
               </button>
 
-              <button
-                type="button"
-                phx-click="report_post"
-                phx-value-id={@post.id}
-                class="ml-auto inline-flex items-center gap-1 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
-                aria-label="Report post"
-              >
-                <.icon name="hero-flag" class="w-3.5 h-3.5" />
-                <span>Report</span>
-              </button>
+              <div class="ml-auto flex items-center gap-2.5">
+                <%= if @is_author? do %>
+                  <.link
+                    navigate={~p"/posts/#{@post.id}?edit=1"}
+                    class="text-[var(--color-text-subtle)] hover:text-[var(--color-text)]"
+                  >
+                    Edit
+                  </.link>
+                  <button
+                    type="button"
+                    phx-click="pin_post"
+                    phx-value-id={@post.id}
+                    class="text-[var(--color-text-subtle)] hover:text-[var(--color-primary)] cursor-pointer"
+                  >
+                    Pin
+                  </button>
+                  <button
+                    type="button"
+                    phx-click="delete_post"
+                    phx-value-id={@post.id}
+                    data-confirm="Delete this post?"
+                    class="text-[var(--color-danger)] hover:underline cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                <% else %>
+                  <button
+                    type="button"
+                    phx-click="hide_post"
+                    phx-value-id={@post.id}
+                    class="text-[var(--color-text-subtle)] hover:text-[var(--color-text)] cursor-pointer"
+                  >
+                    Hide
+                  </button>
+                  <button
+                    type="button"
+                    phx-click="report_post"
+                    phx-value-id={@post.id}
+                    class="inline-flex items-center gap-1 text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
+                    aria-label="Report post"
+                  >
+                    <.icon name="hero-flag" class="w-3.5 h-3.5" />
+                    <span>Report</span>
+                  </button>
+                <% end %>
+              </div>
             </div>
           <% end %>
         </div>
@@ -371,6 +547,44 @@ defmodule RedWeb.DesignSystem do
     </article>
     """
   end
+
+  defp loaded_assoc(%Ecto.Association.NotLoaded{}), do: nil
+  defp loaded_assoc(value), do: value
+
+  defp build_poll_info(%{post_type: "poll", poll_options: options} = post, viewer_id)
+       when is_list(options) and options != [] do
+    votes =
+      case Map.get(post, :poll_votes) do
+        list when is_list(list) -> list
+        _ -> []
+      end
+
+    total = length(votes)
+    counts = Enum.frequencies_by(votes, & &1.option_index)
+
+    viewer_vote =
+      case Enum.find(votes, &(&1.user_id == viewer_id)) do
+        %{option_index: idx} -> idx
+        _ -> nil
+      end
+
+    expired? =
+      is_struct(Map.get(post, :poll_expires_at), DateTime) and
+        DateTime.compare(post.poll_expires_at, DateTime.utc_now()) != :gt
+
+    rendered =
+      options
+      |> Enum.with_index()
+      |> Enum.map(fn {label, idx} ->
+        count = Map.get(counts, idx, 0)
+        percent = if total > 0, do: round(count * 100 / total), else: 0
+        %{index: idx, label: label, count: count, percent: percent}
+      end)
+
+    %{options: rendered, total: total, viewer_vote: viewer_vote, expired?: expired?}
+  end
+
+  defp build_poll_info(_, _), do: %{options: [], total: 0, viewer_vote: nil, expired?: false}
 
   @doc """
   Renders a developer project card.

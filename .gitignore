@@ -30,6 +30,10 @@ red-*.tar
 .env
 .env.local
 
+# Ignore uploaded user media at runtime while preserving uploads dir
+/priv/static/uploads/*
+!/priv/static/uploads/.gitkeep
+
 # Ignore assets that are produced by build tools.
 /priv/static/assets/
 

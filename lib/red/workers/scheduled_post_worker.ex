@@ -6,6 +6,7 @@ defmodule Red.Workers.ScheduledPostWorker do
 
   alias Red.Repo
   alias Red.Social.Post
+  alias Red.Social.Timeline
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"post_id" => post_id}}) do
@@ -14,18 +15,7 @@ defmodule Red.Workers.ScheduledPostWorker do
         {:discard, :post_not_found}
 
       %Post{status: "scheduled", deleted_at: nil} = post ->
-        case post
-             |> Ecto.Changeset.change(%{status: "published"})
-             |> Repo.update() do
-          {:ok, published} ->
-            preloaded = Repo.preload(published, :user)
-            Phoenix.PubSub.broadcast(Red.PubSub, "posts", {:post_created, preloaded})
-            Red.Cache.invalidate_prefix("timeline_global_")
-            :ok
-
-          {:error, reason} ->
-            {:error, reason}
-        end
+        Timeline.publish_scheduled_post(post)
 
       %Post{} ->
         :ok

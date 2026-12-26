@@ -22,12 +22,12 @@
   - Updated [docs/AUDIT.md](AUDIT.md) with verified engine responsibilities, 7-status feature inventory, and prioritized security/UX bug list.
   - Locked in incremental Milestones 1–6 in this plan.
 
-- [~] **Milestone 1 — Authentication, Security Hardening, Account Lifecycle & Developer Profiles**
+- [x] **Milestone 1 — Authentication, Security Hardening, Account Lifecycle & Developer Profiles** (`Elixir CI run #14`, `203 tests, 0 failures`, `4fd1630f1198b9922378e804ea3942f4a2d5a627`)
   - **Auth & Security:** Pure-OTP PBKDF2 password hashing + validation (email+password signup/login, password reset emails & single-use tokens), make magic link tokens single-use, wire WebAuthn Passkey link/registration cleanly, add account suspension fields & enforcement across plugs/LiveViews/controllers, unify single-session revocation via `Sentinel.SessionVault`.
   - **Profiles & Endorsements:** Add `timezone`, `show_timezone`, `programming_languages`, `experience`, `education`, `portfolio_links`, `pinned_post_id`, `github_username`/`github_url` on `users`; add `Red.Accounts.SkillEndorsement`, `Red.Oracle.Achievement`, `Red.Oracle.ReputationEvent` schemas/contexts; enforce `is_private` and `UserBlock` on `ProfileLive.Show`; expand `ProfileLive.Show` tabs (`Posts`, `Build Logs`, `Projects`, `Achievements`, `Activity`) + skill endorsing; expand `SettingsLive` (username change/uniqueness, all profile fields, password management, notification preferences, public profile preview link).
   - **Tests:** `AccountsTest`, `AuthenticationLiveTest`, `ProfileLiveTest`, `SettingsLiveTest`, `EmailVerificationControllerTest`, `RateLimiterTest`.
 
-- [ ] **Milestone 2 — Social Posts, Comments/Replies, Engagement, Feed Enrichment & Notifications**
+- [~] **Milestone 2 — Social Posts, Comments/Replies, Engagement, Feed Enrichment & Notifications**
   - **Social Publishing & Engagement:** Wire `post_comments` nested comments/replies (depth-limited to 3) + interactive drawer and `/posts/:id` detail route (`PostLive.Show`); add reposts & quote posts, polls (`poll_options` + `poll_votes` unique constraint), drafts & scheduled publishing (`ScheduledPostWorker`), post edit/delete/pin (author-authorized), safe image upload attachments with alt text, syntax-highlighted code snippets with language label, `@mention` parsing, hide post (`hidden_posts`).
   - **Feeds:** Expand `FeedLive` with `For You`, `Following`, `Latest`, `Trending`, `Build Logs`, `Interests`, `Communities`, `Projects` tabs + `Drafts` management view, cursor pagination, deduplication, and efficient preloading.
   - **Unified Notifications:** Wire real preference-aware, deduplicated notifications (`Notifications.notify_for_event/4`) across follow, like, comment, reply, mention, repost, DM, invites, project updates, moderation decisions, and announcements; add deep links in `NotificationsLive` + unread badge hook/shared load.
