@@ -672,7 +672,6 @@ defmodule Red.Communities do
   end
 
   defp create_dm_with_members(name, kind, request_status, initiator_id, member_ids) do
-    now_naive = NaiveDateTime.utc_now() |> NaiveDateTime.truncate(:second)
     now_utc = DateTime.utc_now(:second)
 
     Repo.transaction(fn ->
@@ -692,8 +691,8 @@ defmodule Red.Communities do
             channel_id: channel.id,
             user_id: uid,
             last_read_at: if(uid == initiator_id, do: now_utc, else: nil),
-            inserted_at: now_naive,
-            updated_at: now_naive
+            inserted_at: now_utc,
+            updated_at: now_utc
           }
         end)
 
