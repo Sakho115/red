@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+PHX_SERVER=false /app/bin/red eval "Red.Release.migrate()"
+
+if [ "${SEED_STAGING:-false}" = "true" ]; then
+  PHX_SERVER=false /app/bin/red eval "Red.Release.seed()"
+fi
+
+exec /app/bin/red start

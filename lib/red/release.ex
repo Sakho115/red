@@ -13,6 +13,13 @@ defmodule Red.Release do
     end
   end
 
+  def seed do
+    load_app()
+    {:ok, _} = Application.ensure_all_started(:red)
+    seeds_path = Application.app_dir(:red, "priv/repo/seeds.exs")
+    Code.eval_file(seeds_path)
+  end
+
   def rollback(repo, version) do
     load_app()
     {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :down, to: version))

@@ -1,0 +1,48 @@
+# Render Free-Tier STAGING Blueprint for Project Red
+# Separate from production — deploys ONLY branch `project-red-expansion`.
+# Do NOT point production traffic or real user data at this free-tier staging instance.
+
+services:
+  - type: web
+    name: project-red-staging
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: project-red-expansion
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: project-red-staging-db
+          property: connectionString
+      - key: SECRET_KEY_BASE
+        sync: false
+      - key: PHX_SERVER
+        value: "true"
+      - key: PORT
+        value: "10000"
+      - key: POOL_SIZE
+        value: "5"
+      - key: SEED_STAGING
+        value: "true"
+      - key: ENABLE_KEEPER_FINANCE
+        value: "false"
+      - key: IPFS_PROVIDER
+        value: "unconfigured"
+      - key: ORACLE_AI_PROVIDER
+        value: "disabled"
+      - key: MAIL_FROM_NAME
+        value: "Project Red (Staging)"
+      - key: MAIL_FROM_EMAIL
+        value: "noreply@example.com"
+
+databases:
+  - name: project-red-staging-db
+    databaseName: red_staging
+    user: red_staging
+    plan: free
+    region: oregon
+    postgresMajorVersion: "16"
