@@ -1,10 +1,11 @@
 <main class="min-h-screen w-full bg-base-200 text-base-content font-sans antialiased">
-  <%= if Map.get(assigns, :system_announcements, []) != [] do %>
+  <% announcements = active_announcements(assigns) %>
+  <%= if announcements != [] do %>
     <div
       id="system-announcements-banner"
       class="bg-[var(--color-surface)] border-b border-[var(--color-border)]"
     >
-      <%= for ann <- Enum.take(Map.get(assigns, :system_announcements, []), 2) do %>
+      <%= for ann <- Enum.take(announcements, 2) do %>
         <div class="max-w-6xl mx-auto px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong class="text-[var(--color-primary)]">

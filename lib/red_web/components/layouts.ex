@@ -11,6 +11,21 @@ defmodule RedWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  @doc false
+  def active_announcements(assigns) do
+    case Map.get(assigns, :system_announcements) do
+      list when is_list(list) ->
+        list
+
+      _ ->
+        if Process.whereis(Red.Repo) do
+          Red.Moderation.list_active_announcements()
+        else
+          []
+        end
+    end
+  end
+
   @doc """
   Shows the flash group with standard titles and content.
 
