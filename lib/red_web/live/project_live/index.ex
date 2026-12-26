@@ -19,7 +19,7 @@ defmodule RedWeb.ProjectLive.Index do
   def mount(_params, session, socket) do
     action = Map.get(session, "nested_action", :projects)
     params = Map.get(session, "nested_params", %{})
-    user = Red.Accounts.get!(session["current_user_id"])
+    {:ok, user} = Red.Accounts.get(session["current_user_id"])
 
     socket =
       socket

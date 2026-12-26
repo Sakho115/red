@@ -307,7 +307,8 @@ defmodule Red.Marketplace do
   Reports a suspicious opportunity or resource listing for moderator review.
   """
   def report_listing(listing_id, reporter_id, reason) do
-    Timeline.create_report(reporter_id, %{
+    Timeline.create_report(%{
+      reporter_id: reporter_id,
       target_type: "listing",
       target_id: listing_id,
       reason: reason

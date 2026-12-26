@@ -14,7 +14,7 @@ defmodule RedWeb.ThreadLive.Index do
   def mount(_params, session, socket) do
     action = Map.get(session, "nested_action", :threads)
     params = Map.get(session, "nested_params", %{})
-    user = Red.Accounts.get!(session["current_user_id"])
+    {:ok, user} = Red.Accounts.get(session["current_user_id"])
 
     socket =
       socket
@@ -217,7 +217,8 @@ defmodule RedWeb.ThreadLive.Index do
     thread = socket.assigns.thread
     user = socket.assigns.current_user
 
-    case Timeline.create_report(user.id, %{
+    case Timeline.create_report(%{
+           reporter_id: user.id,
            target_type: "thread",
            target_id: thread.id,
            reason: reason

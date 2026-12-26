@@ -122,7 +122,7 @@ defmodule RedWeb.MarketplaceLive do
     {:noreply, assign(socket, :active_apply_id, new_id)}
   end
 
-  def handle_event("submit_application", %{"id" => id, "application" => attrs}, socket) do
+  def handle_event("submit_application", %{"_id" => id, "application" => attrs}, socket) do
     user = socket.assigns.current_user
 
     case Marketplace.apply_to_opportunity(id, user.id, attrs) do
@@ -173,7 +173,7 @@ defmodule RedWeb.MarketplaceLive do
     {:noreply, assign(socket, :active_report_id, new_id)}
   end
 
-  def handle_event("report_listing", %{"id" => id, "report" => %{"reason" => reason}}, socket) do
+  def handle_event("report_listing", %{"_id" => id, "report" => %{"reason" => reason}}, socket) do
     user = socket.assigns.current_user
 
     case Marketplace.report_listing(id, user.id, reason) do
@@ -471,7 +471,7 @@ defmodule RedWeb.MarketplaceLive do
                         phx-submit="submit_application"
                         class="space-y-2 bg-[var(--color-surface-alt)] p-3 rounded-lg border border-[var(--color-border)]"
                       >
-                        <input type="hidden" name="id" value={listing.id} />
+                        <input type="hidden" name="_id" value={listing.id} />
                         <textarea
                           name="application[message]"
                           placeholder="Why are you interested / relevant links..."
@@ -496,7 +496,7 @@ defmodule RedWeb.MarketplaceLive do
                         phx-submit="report_listing"
                         class="flex gap-2 bg-[var(--color-surface-alt)] p-2.5 rounded-lg border border-[var(--color-border)]"
                       >
-                        <input type="hidden" name="id" value={listing.id} />
+                        <input type="hidden" name="_id" value={listing.id} />
                         <input
                           type="text"
                           name="report[reason]"
