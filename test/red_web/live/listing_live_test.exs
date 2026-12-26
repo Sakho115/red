@@ -53,5 +53,24 @@ defmodule RedWeb.ListingLiveTest do
       assert html =~ "Resource listing published."
       assert html =~ "LiveView Starter Kit"
     end
+
+    test "allows saving, applying, and reporting an opportunity listing", %{conn: conn} do
+      creator = Red.AccountsFixtures.user_fixture()
+      listing = listing_fixture(seller_id: creator.id, category: "open_source")
+
+      {:ok, view, html} = live(conn, ~p"/marketplace")
+      assert html =~ "does not independently verify employers"
+
+      assert view |> element("#save-listing-#{listing.id}") |> render_click() =~ "Saved"
+
+      view |> element("#apply-listing-#{listing.id}") |> render_click()
+      assert has_element?(view, "#apply-form-#{listing.id}")
+
+      assert view
+             |> form("#apply-form-#{listing.id}",
+               application: %{message: "I would love to collaborate on this repo."}
+             )
+             |> render_submit() =~ "Applied"
+    end
   end
 end

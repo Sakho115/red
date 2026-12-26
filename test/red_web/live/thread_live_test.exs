@@ -136,4 +136,43 @@ defmodule RedWeb.ThreadLiveTest do
       assert render(child_live) =~ "some updated category"
     end
   end
+
+  describe "Knowledge sharing Q&A interactions" do
+    setup [:register_and_log_in_user, :create_thread]
+
+    test "blocks non-author edits and supports answers, replies, acceptance, and voting", %{
+      conn: conn,
+      user: author,
+      thread: thread
+    } do
+      helper = Red.AccountsFixtures.user_fixture(%{username: "qa_helper"})
+      helper_conn = log_in_user(build_conn(), helper)
+
+      assert match?(
+               {:error, {_, %{to: "/threads"}}},
+               live(helper_conn, ~p"/threads/#{thread}/edit")
+             )
+
+      {:ok, helper_view, _} = live(helper_conn, ~p"/threads/#{thread}")
+      helper_child = find_live_child(helper_view, "threads-app")
+
+      assert helper_child
+             |> form("#thread-comment-form", comment: %{content: "Check Ecto preloads first."})
+             |> render_submit() =~ "Check Ecto preloads first."
+
+      [comment] = Red.Social.Discussions.get_thread_detail!(thread.id).comments
+      refute has_element?(helper_child, "#accept-answer-#{comment.id}")
+
+      {:ok, author_view, _} = live(conn, ~p"/threads/#{thread}")
+      author_child = find_live_child(author_view, "threads-app")
+
+      assert author_child
+             |> element("#accept-answer-#{comment.id}")
+             |> render_click() =~ "Accepted Answer"
+
+      assert author_child |> element("#upvote-thread-btn") |> render_click() =~ "Helpful (1)"
+      assert author_child |> element("#bookmark-thread-btn") |> render_click() =~ "Bookmarked"
+      assert author.id == thread.author_id
+    end
+  end
 end

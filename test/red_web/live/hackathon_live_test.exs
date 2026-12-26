@@ -61,5 +61,18 @@ defmodule RedWeb.HackathonLiveTest do
       assert html =~ "Event created."
       assert html =~ "Red Community Hackathon"
     end
+
+    test "supports canceling registration and rendering .ics export links", %{conn: conn} do
+      %{hackathon: hackathon} = create_hackathon(%{})
+      {:ok, view, html} = live(conn, ~p"/events")
+
+      assert html =~ "Download .ics"
+
+      view |> element("button[phx-click='register'][phx-value-id='#{hackathon.id}']") |> render_click()
+
+      assert view
+             |> element("button[phx-click='unregister'][phx-value-id='#{hackathon.id}']")
+             |> render_click() =~ "Registration cancelled."
+    end
   end
 end

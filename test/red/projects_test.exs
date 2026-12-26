@@ -121,4 +121,111 @@ defmodule Red.ProjectsTest do
       assert %Ecto.Changeset{} = Projects.change_project_member(project_member)
     end
   end
+
+  describe "workspace collaboration, visibility, and filters" do
+    import Red.AccountsFixtures
+    import Red.ProjectsFixtures
+
+    test "list_visible_projects/2 hides private projects and supports rich filters" do
+      owner = user_fixture()
+      outsider = user_fixture()
+
+      private_proj =
+        project_fixture(
+          owner_id: owner.id,
+          name: "Secret Internal Tool",
+          visibility: "private",
+          primary_language: "Elixir"
+        )
+
+      public_proj =
+        project_fixture(
+          owner_id: owner.id,
+          name: "Open Phoenix Kit",
+          visibility: "public",
+          status: "building",
+          category: "devtools",
+          primary_language: "Elixir",
+          tech_stack: ["Phoenix", "LiveView"],
+          required_skills: ["Ecto"],
+          looking_for_developers: true
+        )
+
+      owner_visible = Projects.list_visible_projects(owner.id) |> Enum.map(& &1.id)
+      outsider_visible = Projects.list_visible_projects(outsider.id) |> Enum.map(& &1.id)
+
+      assert private_proj.id in owner_visible
+      assert public_proj.id in owner_visible
+      refute private_proj.id in outsider_visible
+      assert public_proj.id in outsider_visible
+
+      filtered =
+        Projects.list_visible_projects(outsider.id,
+          primary_language: "Elixir",
+          tech: "LiveView",
+          open_only: true
+        )
+
+      assert Enum.map(filtered, & &1.id) == [public_proj.id]
+    end
+
+    test "enforces RBAC on updates, deletes, milestones, tasks, invites, and announcements" do
+      owner = user_fixture()
+      dev = user_fixture(%{username: "collab_dev"})
+      outsider = user_fixture()
+
+      project =
+        project_fixture(owner_id: owner.id, looking_for_developers: true, visibility: "public")
+
+      assert {:error, :unauthorized} =
+               Projects.update_project_authorized(project, outsider.id, %{name: "Hacked"})
+
+      assert {:error, :unauthorized} = Projects.delete_project_authorized(project, outsider.id)
+
+      assert {:ok, inv} = Projects.invite_contributor(project.id, owner.id, dev.username, "editor")
+      assert {:ok, _} = Projects.respond_to_invitation(inv.id, dev.id, "accepted")
+      assert Projects.RBAC.can?(project.id, dev.id, "editor")
+
+      assert {:ok, milestone} =
+               Projects.create_milestone_authorized(project.id, dev.id, %{title: "v1.0"})
+
+      assert {:ok, task} =
+               Projects.create_task_authorized(project.id, dev.id, %{
+                 title: "Ship CI",
+                 milestone_id: milestone.id
+               })
+
+      assert {:ok, updated_task} =
+               Projects.update_task_status_authorized(task.id, dev.id, "done")
+
+      assert updated_task.status == "done"
+
+      {:ok, :followed} = Projects.toggle_follow_project(project.id, outsider.id)
+      assert Projects.count_project_followers(project.id) == 1
+
+      assert {:ok, _ann} =
+               Projects.create_announcement_authorized(project.id, dev.id, %{
+                 title: "Alpha live",
+                 body: "First public milestone shipped."
+               })
+
+      assert length(Projects.list_project_announcements(project.id)) == 1
+      assert Projects.list_project_activities(project.id) != []
+
+      assert {:ok, req} =
+               Projects.request_collaboration(project.id, outsider.id, %{
+                 "requested_role" => "contributor",
+                 "message" => "I can help with tests"
+               })
+
+      assert {:error, :unauthorized} =
+               Projects.review_collaboration_request(req.id, dev.id, "approved")
+
+      assert {:ok, reviewed} =
+               Projects.review_collaboration_request(req.id, owner.id, "approved")
+
+      assert reviewed.status == "approved"
+      assert Projects.RBAC.can?(project.id, outsider.id, "editor")
+    end
+  end
 end

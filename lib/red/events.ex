@@ -150,4 +150,87 @@ defmodule Red.Events do
         where: r.hackathon_id == ^hackathon_id and r.user_id == ^user_id
     )
   end
+
+  @doc """
+  Lists events filtered by type and optional search term.
+  """
+  def list_events_filtered(opts \\ []) do
+    event_type = Keyword.get(opts, :event_type)
+    search = Keyword.get(opts, :search)
+    upcoming_only = Keyword.get(opts, :upcoming_only, false)
+
+    base = from(h in Hackathon, order_by: [asc: h.start_date, asc: h.id])
+
+    base
+    |> maybe_filter_event_type(event_type)
+    |> maybe_filter_event_search(search)
+    |> maybe_filter_upcoming(upcoming_only)
+    |> Repo.all()
+  end
+
+  defp maybe_filter_event_type(q, type) when type in [nil, "", "all"], do: q
+  defp maybe_filter_event_type(q, type), do: from(h in q, where: h.event_type == ^type)
+
+  defp maybe_filter_event_search(q, term) when term in [nil, ""], do: q
+
+  defp maybe_filter_event_search(q, term) do
+    pattern = "%#{String.trim(term)}%"
+
+    from(h in q,
+      where: ilike(h.title, ^pattern) or ilike(h.description, ^pattern) or ilike(h.location, ^pattern)
+    )
+  end
+
+  defp maybe_filter_upcoming(q, true) do
+    now = DateTime.utc_now()
+    from(h in q, where: h.end_date >= ^now)
+  end
+
+  defp maybe_filter_upcoming(q, _), do: q
+
+  @doc """
+  Cancels a user's registration for an event.
+  """
+  def unregister_from_event(hackathon_id, user_id) do
+    case Repo.get_by(Red.Events.EventRegistration, hackathon_id: hackathon_id, user_id: user_id) do
+      nil -> {:error, :not_registered}
+      reg -> Repo.delete(reg)
+    end
+  end
+
+  @doc """
+  Generates an RFC 5545 `.ics` calendar entry for a community event.
+  """
+  def to_ics(%Hackathon{} = event) do
+    dtstart = Calendar.strftime(event.start_date, "%Y%m%dT%H%M%SZ")
+    dtend = Calendar.strftime(event.end_date, "%Y%m%dT%H%M%SZ")
+    summary = escape_ics(event.title || "Project Red Event")
+    desc = escape_ics(event.description || "")
+    location = escape_ics(event.location || "Online")
+
+    [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Project Red//Events//EN",
+      "BEGIN:VEVENT",
+      "UID:#{event.id}@red.dev",
+      "DTSTART:#{dtstart}",
+      "DTEND:#{dtend}",
+      "SUMMARY:#{summary}",
+      "DESCRIPTION:#{desc}",
+      "LOCATION:#{location}",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ]
+    |> Enum.join("\r\n")
+  end
+
+  defp escape_ics(text) do
+    text
+    |> to_string()
+    |> String.replace("\\", "\\\\")
+    |> String.replace(";", "\\;")
+    |> String.replace(",", "\\,")
+    |> String.replace("\n", "\\n")
+  end
 end

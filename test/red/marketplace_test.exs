@@ -73,4 +73,57 @@ defmodule Red.MarketplaceTest do
       assert %Ecto.Changeset{} = Marketplace.change_listing(listing)
     end
   end
+
+  describe "opportunities discovery, saving, applications, and moderation" do
+    import Red.AccountsFixtures
+    import Red.MarketplaceFixtures
+
+    test "filters, saves, applies, and reviews applications with authorization" do
+      owner = user_fixture()
+      applicant = user_fixture()
+
+      listing =
+        listing_fixture(
+          seller_id: owner.id,
+          category: "internship",
+          tags: ["elixir", "remote"],
+          title: "Open Source Phoenix Internship"
+        )
+
+      {:ok, :saved} = Marketplace.toggle_save_opportunity(listing.id, applicant.id)
+      assert MapSet.member?(Marketplace.saved_opportunity_ids(applicant.id), listing.id)
+
+      assert [found] =
+               Marketplace.list_listings_filtered(
+                 category: "internship",
+                 tag: "elixir",
+                 saved_by: applicant.id
+               )
+
+      assert found.id == listing.id
+
+      assert {:error, :cannot_apply_own_listing} =
+               Marketplace.apply_to_opportunity(listing.id, owner.id, %{message: "Self"})
+
+      assert {:ok, app} =
+               Marketplace.apply_to_opportunity(listing.id, applicant.id, %{
+                 message: "Excited to contribute!",
+                 portfolio_url: "https://github.com/example"
+               })
+
+      assert {:error, :unauthorized} =
+               Marketplace.review_application(app.id, applicant.id, "accepted")
+
+      assert {:ok, reviewed} = Marketplace.review_application(app.id, owner.id, "accepted")
+      assert reviewed.status == "accepted"
+
+      assert {:error, :unauthorized} =
+               Marketplace.delete_listing_authorized(listing, applicant.id)
+
+      assert {:ok, report} =
+               Marketplace.report_listing(listing.id, applicant.id, "Broken URL")
+
+      assert report.target_type == "listing"
+    end
+  end
 end

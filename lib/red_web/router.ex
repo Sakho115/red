@@ -57,6 +57,7 @@ defmodule RedWeb.Router do
       live "/notifications", NotificationsLive, :index
       live "/events", EventsLive, :index
       live "/marketplace", MarketplaceLive, :index
+      live "/opportunities", MarketplaceLive, :opportunities
       live "/vault", VaultLive, :index
       live "/wallet", WalletLive, :index
       live "/settings", SettingsLive, :index

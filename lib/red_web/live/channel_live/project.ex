@@ -1,117 +1,140 @@
 defmodule RedWeb.ChannelLive.Project do
+  @moduledoc """
+  Project-scoped channel workspace showing linked milestones, tasks, and quick actions
+  inside the Light/Dark DesignSystem without unauthenticated leaks or dead buttons.
+  """
   use RedWeb, :live_view
 
+  alias Red.Communities
+  alias Red.Messaging
   alias Red.Projects
+  alias Red.Repo
 
   @impl true
-  def mount(_params, %{"channel_id" => channel_id}, socket) do
-    channel = Red.Messaging.get_channel!(channel_id)
-    project = if channel.project_id, do: Projects.get_project!(channel.project_id), else: nil
+  def mount(_params, %{"channel_id" => channel_id} = session, socket) do
+    user_id = Map.get(session, "current_user_id")
 
-    socket =
-      socket
-      |> assign(:active_channel, channel)
-      |> assign(:project, project)
+    with {:ok, channel} <- Messaging.get_channel(channel_id),
+         true <- is_nil(user_id) or Communities.can_access_channel?(channel, user_id),
+         project when not is_nil(project) <- Repo.preload(channel, :project_resource).project_resource,
+         true <- Projects.can_view_project?(project, user_id) do
+      {:ok,
+       socket
+       |> assign(:forbidden?, false)
+       |> assign(:active_channel, channel)
+       |> assign(:project, project)
+       |> assign(:can_edit?, Projects.RBAC.can?(project, user_id, "editor"))
+       |> assign(:milestones, Projects.list_milestones(project.id))
+       |> assign(:tasks, Projects.list_tasks(project.id))
+       |> assign(:activities, Projects.list_project_activities(project.id, 10)), layout: false}
+    else
+      nil ->
+        {:ok,
+         socket
+         |> assign(:forbidden?, false)
+         |> assign(:project, nil), layout: false}
 
-    {:ok, socket, layout: false}
+      _ ->
+        {:ok,
+         socket
+         |> assign(:forbidden?, true)
+         |> assign(:project, nil), layout: false}
+    end
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="flex-1 overflow-y-auto bg-base-100 p-8 custom-scrollbar h-full">
-      <%= if @project do %>
-        <div class="max-w-4xl mx-auto">
-          <div class="flex items-center justify-between mb-12">
-            <div class="flex items-center gap-6">
-              <div class="h-20 w-20 bg-gradient-to-br from-primary to-secondary rounded-[24px] flex items-center justify-center shadow-xl shadow-primary/20 rotate-3">
-                <.icon name="hero-cpu-chip" class="h-12 w-12 text-primary-content" />
-              </div>
+    <div class="flex-1 flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] overflow-y-auto p-6">
+      <%= cond do %>
+        <% @forbidden? -> %>
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-16">
+            <.icon name="hero-lock-closed" class="w-10 h-10 text-[var(--color-text-subtle)] mb-3" />
+            <h3 class="text-lg font-semibold">Workspace Unavailable</h3>
+            <p class="text-xs text-[var(--color-text-muted)] mt-1 max-w-sm">
+              You do not have permission to access this project channel.
+            </p>
+          </div>
+        <% @project -> %>
+          <div class="max-w-5xl w-full mx-auto space-y-6">
+            <div class="red-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 class="text-4xl font-black text-base-content tracking-tighter uppercase whitespace-pre-wrap leading-none mb-2">
-                  {@project.name}
-                </h1>
-                <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 bg-primary/10 text-primary text-[10px] font-bold rounded uppercase tracking-wider">
-                    Active Workspace
-                  </span>
-                  <span class="text-base-content/40 text-xs font-medium italic">
-                    Managed via {@active_channel.name}
-                  </span>
-                </div>
+                <h2 class="text-xl font-bold">{@project.name}</h2>
+                <p class="text-sm text-[var(--color-text-muted)] mt-1">{@project.description}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <.link navigate={~p"/projects/#{@project.id}"} class="red-btn-primary px-4 py-2 text-xs">
+                  Open Full Workspace
+                </.link>
+                <.link navigate={~p"/vault"} class="red-btn-secondary px-4 py-2 text-xs">
+                  Open Vault
+                </.link>
               </div>
             </div>
 
-            <div class="flex gap-2">
-              <button class="px-4 py-2 bg-base-200 hover:bg-base-300 rounded-lg text-sm font-bold transition-colors">
-                Settings
-              </button>
-              <button class="px-4 py-2 bg-primary text-primary-content rounded-lg text-sm font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-transform">
-                Deploy
-              </button>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="red-surface rounded-xl p-5 space-y-3">
+                <h3 class="text-sm font-semibold">Milestones ({length(@milestones)})</h3>
+                <%= if @milestones == [] do %>
+                  <p class="text-xs text-[var(--color-text-subtle)]">No milestones scheduled.</p>
+                <% else %>
+                  <ul class="space-y-2 text-xs">
+                    <%= for m <- @milestones do %>
+                      <li class="flex items-center justify-between border border-[var(--color-border)] rounded-lg px-3 py-2">
+                        <span class="font-medium">{m.title}</span>
+                        <span class="text-[var(--color-text-subtle)]">{m.status}</span>
+                      </li>
+                    <% end %>
+                  </ul>
+                <% end %>
+              </div>
+
+              <div class="red-surface rounded-xl p-5 space-y-3">
+                <h3 class="text-sm font-semibold">Tasks ({length(@tasks)})</h3>
+                <%= if @tasks == [] do %>
+                  <p class="text-xs text-[var(--color-text-subtle)]">No active tasks.</p>
+                <% else %>
+                  <ul class="space-y-2 text-xs">
+                    <%= for t <- Enum.take(@tasks, 6) do %>
+                      <li class="flex items-center justify-between border border-[var(--color-border)] rounded-lg px-3 py-2">
+                        <span class="font-medium">{t.title}</span>
+                        <span class="text-[var(--color-primary)]">{t.status}</span>
+                      </li>
+                    <% end %>
+                  </ul>
+                <% end %>
+              </div>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-            <div class="col-span-2 space-y-6">
-              <div class="bg-base-200/50 border border-base-300 p-6 rounded-2xl">
-                <h3 class="text-base-content font-bold mb-4 flex items-center gap-2">
-                  <.icon name="hero-list-bullet" class="w-5 h-5 text-primary" /> Description
-                </h3>
-                <p class="text-base-content/70 leading-relaxed italic">{@project.description}</p>
-              </div>
-
-              <div class="bg-base-200/50 border border-base-300 p-6 rounded-2xl">
-                <h3 class="text-base-content font-bold mb-4 flex items-center gap-2">
-                  <.icon name="hero-chart-bar" class="w-5 h-5 text-secondary" /> Recent Activity
-                </h3>
-                <div class="space-y-4">
-                  <div class="text-base-content/40 italic">Activity stream coming soon.</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-6">
-              <div class="bg-gradient-to-br from-primary/10 to-secondary/10 border border-primary/20 p-6 rounded-2xl">
-                <h3 class="text-base-content font-black text-xs uppercase tracking-widest mb-4">
-                  Contributors
-                </h3>
-                <div class="flex flex-wrap gap-2">
-                  <div class="text-base-content/40 text-sm">No contributors yet.</div>
-                </div>
-              </div>
-
-              <div class="bg-base-900 border border-base-800 p-6 rounded-2xl shadow-2xl">
-                <h3 class="text-white font-bold text-xs uppercase tracking-widest mb-4">
-                  Quick Actions
-                </h3>
-                <div class="space-y-2">
-                  <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-primary/20 text-[13px] text-white/70 hover:text-white transition-all flex items-center justify-between group">
-                    Open in Vault
-                    <.icon name="hero-arrow-right" class="w-4 h-4 opacity-0 group-hover:opacity-100" />
-                  </button>
-                  <button class="w-full text-left px-3 py-2 rounded-lg hover:bg-primary/20 text-[13px] text-white/70 hover:text-white transition-all flex items-center justify-between group">
-                    Invite Engineers
-                    <.icon name="hero-plus" class="w-4 h-4 opacity-0 group-hover:opacity-100" />
-                  </button>
-                </div>
-              </div>
+            <div class="red-surface rounded-xl p-5 space-y-3">
+              <h3 class="text-sm font-semibold">Recent Project Activity</h3>
+              <%= if @activities == [] do %>
+                <p class="text-xs text-[var(--color-text-subtle)]">No recent updates yet.</p>
+              <% else %>
+                <ul class="space-y-2 text-xs text-[var(--color-text-muted)]">
+                  <%= for act <- @activities do %>
+                    <li>
+                      <strong class="text-[var(--color-text)]">@{act.user.username}</strong>
+                      {String.replace(act.action_type, "_", " ")}
+                    </li>
+                  <% end %>
+                </ul>
+              <% end %>
             </div>
           </div>
-        </div>
-      <% else %>
-        <div class="flex-1 flex flex-col items-center justify-center h-full text-center py-20">
-          <div class="w-24 h-24 bg-base-200 rounded-[32px] flex items-center justify-center mb-6 border-dashed border-2 border-base-300">
-            <.icon name="hero-briefcase" class="h-10 w-10 text-base-content/20" />
+        <% true -> %>
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-20">
+            <div class="w-16 h-16 rounded-2xl bg-[var(--color-surface-alt)] flex items-center justify-center mb-4 border border-[var(--color-border)]">
+              <.icon name="hero-briefcase" class="h-8 w-8 text-[var(--color-text-subtle)]" />
+            </div>
+            <h3 class="text-lg font-bold mb-1">No Project Linked</h3>
+            <p class="text-xs text-[var(--color-text-muted)] max-w-xs mb-5">
+              This project channel has no linked workspace yet. Browse or create a project below.
+            </p>
+            <.link navigate={~p"/projects"} class="red-btn-primary px-5 py-2 text-xs">
+              Browse Projects
+            </.link>
           </div>
-          <h3 class="text-xl font-bold mb-2">No Project Linked</h3>
-          <p class="text-base-content/50 max-w-xs mb-6">
-            This channel represents a project workspace but no active project was found or linked.
-          </p>
-          <button class="bg-primary text-primary-content font-bold px-6 py-2 rounded-lg shadow-lg shadow-primary/20">
-            Link Project
-          </button>
-        </div>
       <% end %>
     </div>
     """

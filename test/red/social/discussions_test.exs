@@ -128,4 +128,59 @@ defmodule Red.Social.DiscussionsTest do
       assert %Ecto.Changeset{} = Discussions.change_comment(comment)
     end
   end
+
+  describe "Q&A workflows, replies, votes, and authorization" do
+    import Red.AccountsFixtures
+    import Red.Social.DiscussionsFixtures
+
+    test "enforces author authorization, threaded replies, votes, and answer acceptance" do
+      author = user_fixture()
+      helper = user_fixture()
+      outsider = user_fixture()
+
+      thread =
+        thread_fixture(
+          author_id: author.id,
+          type: "question",
+          category: "elixir",
+          tags: ["ecto", "liveview"],
+          title: "How to stream updates cleanly?"
+        )
+
+      assert {:error, :unauthorized} =
+               Discussions.update_thread_authorized(thread, outsider, %{title: "Hijack"})
+
+      assert {:error, :unauthorized} = Discussions.delete_thread_authorized(thread, outsider)
+
+      assert {:ok, answer} =
+               Discussions.create_thread_comment_authorized(thread.id, helper, %{
+                 "content" => "Use stream_insert/3 alongside PubSub."
+               })
+
+      assert {:ok, reply} =
+               Discussions.create_thread_comment_authorized(thread.id, author, %{
+                 "parent_id" => answer.id,
+                 "content" => "Thanks, that worked!"
+               })
+
+      assert reply.parent_id == answer.id
+
+      assert {:error, :unauthorized} =
+               Discussions.mark_as_solution_authorized(answer.id, helper)
+
+      assert {:ok, accepted} = Discussions.mark_as_solution_authorized(answer.id, author)
+      assert accepted.is_solution
+
+      updated_thread = Discussions.get_thread_detail!(thread.id)
+      assert updated_thread.accepted_comment_id == answer.id
+
+      {:ok, :upvoted} = Discussions.toggle_thread_vote(thread.id, helper.id)
+      {:ok, :upvoted} = Discussions.toggle_comment_vote(answer.id, author.id)
+      {:ok, :bookmarked} = Discussions.toggle_thread_bookmark(thread.id, outsider.id)
+
+      assert length(Discussions.list_threads_filtered(solved_only: true, tag: "ecto")) == 1
+
+      assert length(Discussions.list_threads_filtered(bookmarked_by: outsider.id)) == 1
+    end
+  end
 end

@@ -95,7 +95,7 @@ defmodule RedWeb.AppLive.Index do
     |> assign(:current_view_type, :threads)
     |> assign(:nested_action, view_type)
     |> assign(:nested_params, params)
-    |> assign(:threads, Red.Social.Discussions.list_threads())
+    |> assign(:threads, [])
   end
 
   defp handle_route_params(socket, view_type, params)
@@ -106,7 +106,7 @@ defmodule RedWeb.AppLive.Index do
     |> assign(:current_view_type, :projects)
     |> assign(:nested_action, view_type)
     |> assign(:nested_params, params)
-    |> assign(:projects, Red.Projects.list_projects())
+    |> assign(:projects, [])
   end
 
   defp handle_route_params(socket, :dms, _params) do

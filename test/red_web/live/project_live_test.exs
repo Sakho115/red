@@ -130,4 +130,73 @@ defmodule RedWeb.ProjectLiveTest do
       assert render(child_live) =~ "some updated name"
     end
   end
+
+  describe "Workspace authorization, filters, and collaboration" do
+    setup [:register_and_log_in_user]
+
+    test "isolates private projects, blocks unauthorized edit, and supports workspace tabs", %{
+      conn: conn,
+      user: owner
+    } do
+      other = Red.AccountsFixtures.user_fixture(%{username: "dev_partner"})
+
+      private_other =
+        project_fixture(owner_id: other.id, name: "Hidden Secret", visibility: "private")
+
+      public_proj =
+        project_fixture(
+          owner_id: owner.id,
+          name: "Red CLI",
+          visibility: "public",
+          primary_language: "Elixir",
+          looking_for_developers: true
+        )
+
+      {:ok, index_live, _html} = live(conn, ~p"/projects")
+      child_live = find_live_child(index_live, "projects-app")
+      html = render(child_live)
+      assert html =~ public_proj.name
+      refute html =~ private_other.name
+
+      assert match?(
+               {:error, {_, %{to: "/projects"}}},
+               live(conn, ~p"/projects/#{private_other}/edit")
+             )
+
+      {:ok, show_live, _html} = live(conn, ~p"/projects/#{public_proj}")
+      ws = find_live_child(show_live, "projects-app")
+
+      assert ws |> element("#follow-project-btn") |> render_click() =~ "Following (1)"
+      assert ws |> element("#bookmark-project-btn") |> render_click() =~ "Bookmarked"
+
+      ws |> element("#project-tab-tasks") |> render_click()
+
+      assert ws
+             |> form("#project-milestone-form", milestone: %{title: "M1 Alpha"})
+             |> render_submit() =~ "M1 Alpha"
+
+      assert ws
+             |> form("#project-task-form", task: %{title: "Build dashboard"})
+             |> render_submit() =~ "Build dashboard"
+
+      ws |> element("#project-tab-team") |> render_click()
+
+      assert ws
+             |> form("#project-invite-form",
+               invite: %{username: other.username, role: "editor"}
+             )
+             |> render_submit() =~ "Contributor invited"
+
+      other_conn = log_in_user(build_conn(), other)
+      {:ok, other_show, _} = live(other_conn, ~p"/projects/#{public_proj}")
+      other_ws = find_live_child(other_show, "projects-app")
+      assert has_element?(other_ws, "#project-invitation-banner")
+
+      other_ws
+      |> element("#project-invitation-banner button", "Accept Invitation")
+      |> render_click()
+
+      refute has_element?(other_ws, "#project-invitation-banner")
+    end
+  end
 end
