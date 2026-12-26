@@ -51,14 +51,17 @@ defmodule RedWeb.VaultLive do
 
     results =
       consume_uploaded_entries(socket, :vault_file, fn %{path: tmp_path}, entry ->
-        Vault.store_uploaded_file(user.id, %{
-          filename: entry.client_name,
-          tmp_path: tmp_path,
-          mime_type: entry.client_type,
-          size: entry.client_size,
-          visibility: visibility,
-          project_id: project_id
-        })
+        result =
+          Vault.store_uploaded_file(user.id, %{
+            filename: entry.client_name,
+            tmp_path: tmp_path,
+            mime_type: entry.client_type,
+            size: entry.client_size,
+            visibility: visibility,
+            project_id: project_id
+          })
+
+        {:ok, result}
       end)
 
     case results do
@@ -92,11 +95,14 @@ defmodule RedWeb.VaultLive do
 
     results =
       consume_uploaded_entries(socket, :vault_file, fn %{path: tmp_path}, entry ->
-        Vault.upload_new_version(file_id, user.id, %{
-          filename: entry.client_name,
-          tmp_path: tmp_path,
-          size: entry.client_size
-        })
+        result =
+          Vault.upload_new_version(file_id, user.id, %{
+            filename: entry.client_name,
+            tmp_path: tmp_path,
+            size: entry.client_size
+          })
+
+        {:ok, result}
       end)
 
     case results do

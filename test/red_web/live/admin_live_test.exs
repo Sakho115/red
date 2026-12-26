@@ -16,8 +16,12 @@ defmodule RedWeb.AdminLiveTest do
     end
 
     test "manages announcements, users, reported content removal, appeals, and Oban monitor" do
-      admin = user_fixture(%{role: "admin"})
-      member = user_fixture(%{username: "flagged_member", role: "member"})
+      admin =
+        user_fixture()
+        |> Red.Accounts.User.system_changeset(%{role: "admin"})
+        |> Red.Repo.update!()
+
+      member = user_fixture(%{username: "flagged_member"})
       post = post_fixture(%{user_id: member.id, body: "Suspicious airdrop spam link"})
 
       {:ok, report} =
