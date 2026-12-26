@@ -8,6 +8,8 @@ No crypto wallet or blockchain knowledge is required to use Project Red.
 - [Static Audit Report](docs/AUDIT.md)
 - [Implementation Plan](docs/IMPLEMENTATION_PLAN.md)
 - [Progress Log](docs/PROGRESS.md)
+- [Production Deployment Guide](docs/DEPLOYMENT.md)
+- [Cloud DevContainer & Browser Testing Guide](docs/BROWSER_TESTING.md)
 - [Environment Variables Example](.env.example)
 
 ## Architecture

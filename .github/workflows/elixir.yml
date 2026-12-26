@@ -106,5 +106,10 @@ jobs:
       - name: Run test suite
         run: mix test --trace
 
+      - name: Verify idempotent database seeds
+        run: |
+          mix run priv/repo/seeds.exs
+          mix run priv/repo/seeds.exs
+
       - name: Check unused dependencies
         run: mix deps.unlock --check-unused

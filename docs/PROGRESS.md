@@ -126,4 +126,20 @@ All entries distinguish between **Written (Unverified locally — awaiting GitHu
   - Uncovered LiveViews without dedicated test files yet (`OnboardingLive`, `ExploreLive`, `SearchLive`, `ProfileLive.Show`, `NotificationsLive`, `WalletLive`, `SettingsLive`, `AdminLive`, `AppLive.Index` community/DM flows).
   - Features still to build: project milestone/task/collaboration UI inside `AppLive.Index`, nested post comment drawer in `FeedLive`, `allow_upload` form in `VaultLive`, WebAuthn passkey management UI in `/settings`, PNG PWA icons (`192`/`512`), community moderation/pinning UI in `ChannelLive.Chat`, `.ics` export in `EventsLive`.
 
+---
+
+## Milestones 1–6 Completion Summary (project-red-expansion)
+
+1. **Milestone 1 (`4fd1630f`, CI `203 tests, 0 failures`)**: Email+password/OTP/Magic Link auth, PBKDF2 hashing, email verification, password resets, developer profiles (`experience`, `education`, `portfolio_links`, `programming_languages`, skills endorsements), privacy/blocking/muting, account export/deletion.
+2. **Milestone 2 (`fea6c882`, CI `212 tests, 0 failures`)**: Feed tabs (`For You`, `Following`, `Latest`, `Trending`, `Build Logs`), polls, reposts/quotes, nested post comments (`@max_comment_depth = 3`), reactions, bookmarks, drafts/scheduled posts, unified `Red.Notifications`.
+3. **Milestone 3 (`04b60bfb8`, CI Run `51949378642`, `219 tests, 0 failures`)**: Communities visibility gates (`public`/`restricted`/`private`), membership requests, invites, roles/permissions, real-time channel & 1:1/group DM messaging with edits, replies, reactions, pinning, and `ChannelMember` unread tracking.
+4. **Milestone 4 (`013317b2`, CI Run `51953496107`, `227 tests, 0 failures`)**: Project workspaces, milestones, tasks, announcements, contributor invitations & collaboration request review, Q&A discussions + accepted answers, developer opportunities & applications, events + `.ics` calendar export.
+5. **Milestone 5 (`2673224f`, CI Run `51979312267`, `237 tests, 0 failures`)**: Vault live uploads (`allow_upload`), versioning, SHA-256 verification, IPFS pin guards & file reports; off-chain Governance (`/governance`); Wallet & Oracle credentials panel; `AdminLive` moderation removals, appeals, Oban monitor, and global `Layouts.active_announcements/1` banner; PWA PNG icons (`192x192`, `512x512`) and offline/install UX.
+6. **Milestone 6 (Final Packaging, DevContainer, Seeds & Signoff)**:
+   - Added `.devcontainer/` (`Dockerfile`, `docker-compose.yml`, `devcontainer.json`), configurable `PHX_BIND_IP` in `config/dev.exs`, and `Red.Release` migration runner.
+   - Populated idempotent `priv/repo/seeds.exs` with admin/developer accounts (`admin@red.dev`, `alice@red.dev`, `bob@red.dev`) and full realistic data across all contexts, verified with double execution in `.github/workflows/elixir.yml`.
+   - Added [docs/DEPLOYMENT.md](DEPLOYMENT.md) and [docs/BROWSER_TESTING.md](BROWSER_TESTING.md) and linked them from [README.md](../README.md).
+   - Cleaned up obsolete pre-consolidation root scratch files noted in [docs/AUDIT.md](AUDIT.md): removed broken `test_child.exs` (`EngHubWeb` namespace), obsolete `steps.txt` (superseded by `README.md` / `docs/BROWSER_TESTING.md`), and stale August 2025 log dumps (`final_test_output.txt`, `mix_test_output.txt`, `test_output.txt`).
+
+
 

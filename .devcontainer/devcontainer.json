@@ -1,0 +1,23 @@
+{
+  "name": "Project Red (Elixir + Phoenix + PostgreSQL)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "forwardPorts": [4000, 5432],
+  "portsAttributes": {
+    "4000": {
+      "label": "Project Red Phoenix Server",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "mix setup",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "jakebecker.elixir-ls",
+        "phoenixframework.phoenix",
+        "bradlc.vscode-tailwindcss"
+      ]
+    }
+  }
+}
