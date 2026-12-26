@@ -374,7 +374,10 @@ defmodule Red.Vault do
 
           upload_dir = Path.join(:code.priv_dir(:red), "static/uploads/vault")
           Elixir.File.mkdir_p!(upload_dir)
-          dest_path = Path.join(upload_dir, "v#{next_num}_#{Ecto.ULID.generate()}_#{file.filename}")
+
+          dest_path =
+            Path.join(upload_dir, "v#{next_num}_#{Ecto.ULID.generate()}_#{file.filename}")
+
           Elixir.File.cp!(tmp_path, dest_path)
 
           sha256 = Red.Ghost.StorageBridge.compute_sha256(binary)

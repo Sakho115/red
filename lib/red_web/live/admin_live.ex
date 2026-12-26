@@ -19,7 +19,10 @@ defmodule RedWeb.AdminLive do
      socket
      |> assign(:page_title, "Admin · Zade Control Plane")
      |> assign(:user_query, "")
-     |> assign(:announcement_form, to_form(%{"title" => "", "body" => "", "severity" => "info"}, as: :announcement))
+     |> assign(
+       :announcement_form,
+       to_form(%{"title" => "", "body" => "", "severity" => "info"}, as: :announcement)
+     )
      |> load_admin_state()}
   end
 
@@ -314,7 +317,10 @@ defmodule RedWeb.AdminLive do
                   <option value="warning">warning</option>
                   <option value="critical">critical</option>
                 </select>
-                <button type="submit" class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer shrink-0">
+                <button
+                  type="submit"
+                  class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer shrink-0"
+                >
                   Publish
                 </button>
               </div>
@@ -325,7 +331,8 @@ defmodule RedWeb.AdminLive do
                 <%= for ann <- @announcements do %>
                   <div class="py-2 flex items-center justify-between gap-2">
                     <div>
-                      <strong>{ann.title}</strong> ({ann.severity}) —
+                      <strong>{ann.title}</strong>
+                      ({ann.severity}) —
                       <span class="text-[var(--color-text-muted)]">{ann.body}</span>
                     </div>
                     <%= if ann.is_active do %>

@@ -230,8 +230,7 @@ defmodule RedWeb.WalletLive do
             <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
               Project Red distinguishes between content author account, SHA-256 integrity digest,
               IPFS CID, wallet signature, optional on-chain attestation, and legal copyright.
-              IPFS pinning status on this server:
-              <strong>
+              IPFS pinning status on this server: <strong>
                 {if(@ipfs_status.configured?,
                   do: Atom.to_string(@ipfs_status.provider),
                   else: "unconfigured"

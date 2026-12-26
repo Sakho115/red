@@ -62,7 +62,9 @@ defmodule RedWeb.AdminLiveTest do
       assert_raise Ecto.NoResultsError, fn -> Timeline.get_post!(post.id) end
 
       assert view
-             |> element("button[phx-click='review_appeal'][phx-value-id='#{appeal.id}'][phx-value-status='approved']")
+             |> element(
+               "button[phx-click='review_appeal'][phx-value-id='#{appeal.id}'][phx-value-status='approved']"
+             )
              |> render_click() =~ "Appeal approved."
 
       suspend_html =

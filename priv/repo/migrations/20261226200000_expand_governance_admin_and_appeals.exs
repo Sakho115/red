@@ -22,8 +22,9 @@ defmodule Red.Repo.Migrations.ExpandGovernanceAdminAndAppeals do
     create_if_not_exists table(:community_votes, primary_key: false) do
       add :id, :binary_id, primary_key: true
 
-      add :proposal_id, references(:community_proposals, on_delete: :delete_all, type: :binary_id),
-        null: false
+      add :proposal_id,
+          references(:community_proposals, on_delete: :delete_all, type: :binary_id),
+          null: false
 
       add :voter_id, references(:users, on_delete: :delete_all, type: :binary_id), null: false
       add :option_index, :integer, null: false

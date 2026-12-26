@@ -111,7 +111,8 @@ defmodule RedWeb.VaultLive do
         {:noreply, put_flash(socket, :error, "Version upload failed: #{inspect(reason)}")}
 
       [] ->
-        {:noreply, put_flash(socket, :error, "Select the replacement file in the upload box above first.")}
+        {:noreply,
+         put_flash(socket, :error, "Select the replacement file in the upload box above first.")}
     end
   end
 
@@ -123,7 +124,11 @@ defmodule RedWeb.VaultLive do
       end
 
     {:noreply,
-     assign(socket, :integrity_results, Map.put(socket.assigns.integrity_results, file_id, result))}
+     assign(
+       socket,
+       :integrity_results,
+       Map.put(socket.assigns.integrity_results, file_id, result)
+     )}
   end
 
   def handle_event("pin_file", %{"id" => file_id}, socket) do
@@ -174,7 +179,11 @@ defmodule RedWeb.VaultLive do
     {:noreply, assign(socket, :reporting_file_id, next)}
   end
 
-  def handle_event("report_file", %{"_file_id" => file_id, "report" => %{"reason" => reason}}, socket) do
+  def handle_event(
+        "report_file",
+        %{"_file_id" => file_id, "report" => %{"reason" => reason}},
+        socket
+      ) do
     case Vault.report_file(file_id, socket.assigns.current_user.id, reason) do
       {:ok, _} ->
         {:noreply,
@@ -331,8 +340,7 @@ defmodule RedWeb.VaultLive do
                         </DesignSystem.pill_badge>
                       </div>
                       <p class="text-xs text-[var(--color-text-subtle)]">
-                        {file.mime_type} · {file.size} bytes · {max(length(file.versions || []), 1)}
-                        version(s)
+                        {file.mime_type} · {file.size} bytes · {max(length(file.versions || []), 1)} version(s)
                       </p>
                       <%= if file.sha256 do %>
                         <p class="text-[11px] font-mono text-[var(--color-text-subtle)] truncate max-w-xl">
@@ -440,7 +448,10 @@ defmodule RedWeb.VaultLive do
                         <span class="text-[var(--color-text-subtle)]">
                           Select a file in the upload picker above, then click:
                         </span>
-                        <button type="submit" class="red-btn-primary px-2.5 py-1 text-xs cursor-pointer">
+                        <button
+                          type="submit"
+                          class="red-btn-primary px-2.5 py-1 text-xs cursor-pointer"
+                        >
                           Save New Version
                         </button>
                       </form>
