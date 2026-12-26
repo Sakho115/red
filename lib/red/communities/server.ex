@@ -14,7 +14,7 @@ defmodule Red.Communities.Server do
     field :description, :string
     field :visibility, :string, default: "public"
     field :category, :string, default: "engineering"
-    field :rules, :text
+    field :rules, :string
     field :avatar_url, :string
     field :banner_url, :string
     field :deleted_at, :utc_datetime
