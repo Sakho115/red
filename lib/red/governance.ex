@@ -74,7 +74,9 @@ defmodule Red.Governance do
   defp normalize_blank_server_id(map), do: map
 
   defp can_propose_in_server?(_author, nil), do: true
-  defp can_propose_in_server?(%User{role: role}, _sid) when role in ["admin", "moderator"], do: true
+
+  defp can_propose_in_server?(%User{role: role}, _sid) when role in ["admin", "moderator"],
+    do: true
 
   defp can_propose_in_server?(%User{id: user_id}, server_id) do
     Repo.exists?(
