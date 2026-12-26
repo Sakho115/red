@@ -3,7 +3,7 @@ defmodule RedWeb.AdminLiveTest do
 
   import Phoenix.LiveViewTest
   import Red.AccountsFixtures
-  import Red.TimelineFixtures
+  import Red.Social.TimelineFixtures
 
   alias Red.Moderation
   alias Red.Social.Timeline
