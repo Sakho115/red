@@ -230,6 +230,21 @@ defmodule Red.Social do
     |> Repo.all()
   end
 
+  @doc """
+  Returns true if either user has blocked the other.
+  """
+  def blocked_between?(nil, _), do: false
+  def blocked_between?(_, nil), do: false
+
+  def blocked_between?(user_a_id, user_b_id) do
+    Repo.exists?(
+      from b in Red.Social.UserBlock,
+        where:
+          (b.blocker_id == ^user_a_id and b.blocked_id == ^user_b_id) or
+            (b.blocker_id == ^user_b_id and b.blocked_id == ^user_a_id)
+    )
+  end
+
   def mute_user(muter_id, muted_id) when muter_id != muted_id do
     %Red.Social.UserMute{}
     |> Red.Social.UserMute.changeset(%{muter_id: muter_id, muted_id: muted_id})

@@ -247,4 +247,13 @@ defmodule Red.Social.Discussions do
   def change_comment(%Comment{} = comment, attrs \\ %{}) do
     Comment.changeset(comment, attrs)
   end
+
+  def count_user_solutions(user_id) do
+    from(c in Comment, where: c.author_id == ^user_id and c.is_solution == true)
+    |> Repo.aggregate(:count)
+  end
+
+  def count_user_threads(user_id) do
+    from(t in Thread, where: t.author_id == ^user_id) |> Repo.aggregate(:count)
+  end
 end

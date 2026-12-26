@@ -547,6 +547,29 @@ defmodule Red.Social.Timeline do
   end
 
   @doc """
+  Counts published, non-deleted posts authored by `user_id`.
+  """
+  def count_user_published_posts(user_id) do
+    from(p in Post,
+      where: p.user_id == ^user_id and is_nil(p.deleted_at) and p.status == "published"
+    )
+    |> Repo.aggregate(:count)
+  end
+
+  @doc """
+  Lists recent activities authored by a user for their public activity tab.
+  """
+  def list_user_activities(user_id, limit \\ 20) do
+    from(a in Activity,
+      where: a.user_id == ^user_id,
+      order_by: [desc: a.inserted_at],
+      preload: [:project],
+      limit: ^limit
+    )
+    |> Repo.all()
+  end
+
+  @doc """
   Enqueues an IPFS pin job for a **public** post if IPFS is configured.
   """
   def request_post_ipfs_pin(%Post{visibility: "private"}), do: {:error, :private_post_not_pinned}

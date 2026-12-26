@@ -1,30 +1,58 @@
-# Project Red — Implementation Plan
+# Project Red — Master Implementation Plan
 
-> **Local constraint:** Laptop has 4 GB RAM and no Elixir/Erlang/PostgreSQL installed. All code is written directly and verified via GitHub Actions CI ([.github/workflows/elixir.yml](../.github/workflows/elixir.yml)).
+> **Local constraint:** Laptop is low-memory Arch Linux with no local Elixir, Erlang, or PostgreSQL installed. Every milestone is implemented vertically (migrations, contexts, authorization, LiveViews, tests), committed on `project-red-expansion`, and verified through GitHub Actions CI ([.github/workflows/elixir.yml](../.github/workflows/elixir.yml)). **`main` is never modified.**
+
+---
 
 ## Status Key
-- `[x]` Written & **CI-verified** in [Elixir CI run #11](https://github.com/Sakho115/red/actions/runs/51821815072) (see [docs/PROGRESS.md](PROGRESS.md) — `188 tests, 0 failures`, commit `8233ec3fb07f31659bcde05d01598e5d4cb6d416`; live external credentials remain unverified)
-- `[ ]` Remaining
+- `[x]` Complete & CI-verified (automated checks; live external credentials & interactive browser clicks tracked separately)
+- `[~]` In Progress
+- `[ ]` Planned
 
-## Phase Checklist
+---
 
-- [x] **Phase 0** — Static Repository Audit ([docs/AUDIT.md](AUDIT.md))
-- [x] **Phase 0.5** — GitHub Actions CI (PostgreSQL 16, format, compile `--warnings-as-errors`, assets, migrate, test) & `.env.example`
-- [x] **Phase 1** — Namespace consolidation (`EngHub` → `Red`), config/credential cleanup, boot & security fixes, honest engine hardening
-- [x] **Phase 2** — Neutral light/dark/system Tailwind v4 design system (no daisyUI, no `@apply`, no external CDN) & reusable `RedWeb.DesignSystem` components
-- [x] **Phase 3** — Mainstream 9-section landing page (`/landing`), `/health`, email verification controller, and guided onboarding (`/onboarding`)
-- [x] **Phase 4** — Expanded `Post` schema, reactions/comments/bookmarks/blocks/mutes/reports, and `FeedLive` (`/`) with 5 tabs, composer, PubSub, cursor pagination
-- [x] **Phase 5** — Public developer profiles (`/u/:username`, `/profile/:username`) with tabs, follow/DM/mute/block, transparent reputation breakdown
-- [x] **Phase 6** — Expanded `Project` schema + milestones, tasks, collaboration requests, and project discovery filters on `/explore`
-- [x] **Phase 7** — Communities discovery & DM list fixes (`AppLive.Index` crash & stub fixes, honest messaging labels without false E2EE claim)
-- [x] **Phase 8** — Non-custodial SIWE challenge/verify boundary (`user_wallets`, `wallet_challenges`), `WalletLive` (`/wallet`), real `Req`-based IPFS adapter (`StorageBridge` + `IpfsPinWorker`), honest `:ipfs_not_configured` states
-- [x] **Phase 9** — Contribution-based `Red.Oracle.Reputation` breakdown and achievement/endorsement schemas
-- [x] **Phase 10** — Global permission-aware PostgreSQL search (`/search`) using safe `websearch_to_tsquery`
-- [x] **Phase 11** — Real-time notification center (`/notifications`)
-- [x] **Phase 12** — File Vault UI (`/vault`) with quota bar, validation helper, and public-only IPFS pinning
-- [x] **Phase 13** — Events (`/events`) & Developer Resources Marketplace (`/marketplace`, financial checkout disabled)
-- [x] **Phase 14** — Explainable `Oracle.FeedRanker` & rule-based `Oracle.ContentFilter` with `ai_provider_status/0`
-- [x] **Phase 15** — Role-gated Zade Admin Dashboard (`/admin`), DB-backed `AuditVault`, supervised `HealingCore`, tightened `Frontman.CodeEditor`
-- [x] **Phase 16** — Settings & Privacy (`/settings`: Profile, Account/Sessions, Privacy/Blocks/Mutes, Appearance, Data Export & Deletion)
-- [x] **Phase 17** — Installable PWA (`manifest.webmanifest`, safe static-only `sw.js`, `offline.html`, `logo.svg`)
-- [ ] **Phase 18 (Post-CI)** — CI formatting/compilation/test findings resolved (green run #11). Remaining: add PNG PWA icons, wire GitHub OAuth & file `allow_upload`, add nested post comment drawer, project milestone/task UI, WebAuthn passkey management in Settings, community moderation/pinning UI, `.ics` export, VAPID push worker, LiveView tests for remaining routes, and optional `secp256k1` verifier dependency.
+## Completed Foundation
+- [x] **Baseline Audit, EngHub → Red Consolidation & CI Green Pipeline** ([Elixir CI runs #11 & #12](https://github.com/Sakho115/red/actions/runs/51822399866), `188 tests, 0 failures`, `502abd2c4ac7aa3b9fbf1d9b51f362a79d4ce598`).
+
+---
+
+## Master Production Milestones
+
+- [x] **Milestone 0 — Deep Repository Audit & Inventory**
+  - Updated [docs/AUDIT.md](AUDIT.md) with verified engine responsibilities, 7-status feature inventory, and prioritized security/UX bug list.
+  - Locked in incremental Milestones 1–6 in this plan.
+
+- [~] **Milestone 1 — Authentication, Security Hardening, Account Lifecycle & Developer Profiles**
+  - **Auth & Security:** Pure-OTP PBKDF2 password hashing + validation (email+password signup/login, password reset emails & single-use tokens), make magic link tokens single-use, wire WebAuthn Passkey link/registration cleanly, add account suspension fields & enforcement across plugs/LiveViews/controllers, unify single-session revocation via `Sentinel.SessionVault`.
+  - **Profiles & Endorsements:** Add `timezone`, `show_timezone`, `programming_languages`, `experience`, `education`, `portfolio_links`, `pinned_post_id`, `github_username`/`github_url` on `users`; add `Red.Accounts.SkillEndorsement`, `Red.Oracle.Achievement`, `Red.Oracle.ReputationEvent` schemas/contexts; enforce `is_private` and `UserBlock` on `ProfileLive.Show`; expand `ProfileLive.Show` tabs (`Posts`, `Build Logs`, `Projects`, `Achievements`, `Activity`) + skill endorsing; expand `SettingsLive` (username change/uniqueness, all profile fields, password management, notification preferences, public profile preview link).
+  - **Tests:** `AccountsTest`, `AuthenticationLiveTest`, `ProfileLiveTest`, `SettingsLiveTest`, `EmailVerificationControllerTest`, `RateLimiterTest`.
+
+- [ ] **Milestone 2 — Social Posts, Comments/Replies, Engagement, Feed Enrichment & Notifications**
+  - **Social Publishing & Engagement:** Wire `post_comments` nested comments/replies (depth-limited to 3) + interactive drawer and `/posts/:id` detail route (`PostLive.Show`); add reposts & quote posts, polls (`poll_options` + `poll_votes` unique constraint), drafts & scheduled publishing (`ScheduledPostWorker`), post edit/delete/pin (author-authorized), safe image upload attachments with alt text, syntax-highlighted code snippets with language label, `@mention` parsing, hide post (`hidden_posts`).
+  - **Feeds:** Expand `FeedLive` with `For You`, `Following`, `Latest`, `Trending`, `Build Logs`, `Interests`, `Communities`, `Projects` tabs + `Drafts` management view, cursor pagination, deduplication, and efficient preloading.
+  - **Unified Notifications:** Wire real preference-aware, deduplicated notifications (`Notifications.notify_for_event/4`) across follow, like, comment, reply, mention, repost, DM, invites, project updates, moderation decisions, and announcements; add deep links in `NotificationsLive` + unread badge hook/shared load.
+  - **Tests:** `TimelineTest`, `PostLiveTest`, `NotificationsTest`, `NotificationsLiveTest`.
+
+- [ ] **Milestone 3 — Communities, Real-Time Messaging & Light/Dark Workspace Repair**
+  - **Security & UI Fixes:** Enforce strict `ChannelMember` / `ServerMember` authorization on `ChannelLive.Chat` and ownership/role authorization on message edit/delete; enforce block lists & DM privacy rules; eliminate hardcoded `text-white/*` dark-only classes across `ChannelLive.Chat`, `ServerComponents`, `AppComponents`; clean up orphaned placeholder components (`MiscScaffolding`, `PlaceholderComponents`, `ChatDrawer` stub, `ChannelLive.Project` dead buttons).
+  - **Communities:** Support `"restricted"` communities + `community_membership_requests`, rules/avatars/banners/categories, community creation modal, channel creation modal (text, announcement, project, forum), invite creation + `/invite/:code` join flow, channel navigation sidebar inside `/s/:server_id`, role/member management (`owner`, `admin`, `moderator`, `member`), pinned messages, moderation tools, and community reporting.
+  - **Messaging:** Start 1:1 DMs and Group Chats from `/dms`, read receipts & unread counters (`channel_members.last_read_at`), message requests, attachments & link metadata, conversation message search, failed send / optimistic UI handling, reconnection resilience.
+  - **Tests:** `CommunitiesTest`, `MessagingTest`, `CommunitiesLiveTest`, `MessagingLiveTest`.
+
+- [ ] **Milestone 4 — Projects Workspace, Technical Discussions & Opportunities**
+  - **Projects:** Enforce private project isolation & RBAC authorization on `ProjectLive` edits/deletes; expose full metadata in project forms; build complete Project Detail Workspace (`/projects/:id` + clean `ChannelLive.Project`) with milestones, tasks, contributor roles/invitations, collaboration request submission & approval, activity timeline, announcements, project follow/bookmark, GitHub commits widget (`Red.Integrations.Git` with honest degraded states), and rich discovery filters (language, tech, category, status, license, open-source, looking for contributors, skills).
+  - **Discussions:** Enforce author authorization on edit/delete; build `/threads/:id` (`ThreadLive.Show`) with comments/replies, voting/helpful reactions, **Accept Answer** button (`mark_as_solution`), tags, tutorial/article type, code blocks, search, bookmarks, and reporting.
+  - **Opportunities & Events:** Expand `/marketplace` + `/opportunities` & `/events` with categories (`hackathon`, `open_source`, `internship`, `collaboration`, `recruitment`, `tool`, `template`), tags, expiration dates, search & filters, **Save Opportunity**, **Submit Application / Express Interest** (`opportunity_applications`), owner management, honest non-verification notice, and suspicious listing reports.
+  - **Tests:** `ProjectLiveTest`, `ThreadLiveTest`, `HackathonLiveTest`, `ListingLiveTest`.
+
+- [ ] **Milestone 5 — Optional Web3, Governance, Admin Moderation, Performance & PWA**
+  - **Web3, Vault & Governance:** Add live `allow_upload` in `VaultLive` (quota + size + MIME/extension enforcement), file version history UI, SHA-256 integrity verification (`StorageBridge.compute_sha256/1`), retry failed IPFS pins, file reporting; add off-chain Community Proposals & Governance voting (`community_proposals`, `community_votes`); add verifiable off-chain credentials view in `WalletLive`.
+  - **Admin, Trust & Moderation:** Expand `AdminLive` with user search/role/suspension controls, moderation report actions (hide/remove reported content), **Moderation Appeals** (`moderation_appeals` + user appeal flow), **System Announcements** (`system_announcements` + live app banner), and live **Oban job status** inspector.
+  - **PWA, Accessibility & Performance:** Generate `192x192` & `512x512` PNG app icons for `manifest.webmanifest`, add interactive PWA install banner + LiveView reconnect status + notification permission control, run query/index audit across all contexts, remove unused/orphaned scratch or dead code cleanly.
+  - **Tests:** `VaultLiveTest`, `WalletLiveTest`, `AdminLiveTest`, `ExploreLiveTest`, `SearchLiveTest`, `OnboardingLiveTest`, critical E2E journey integration tests (all 10 journeys).
+
+- [ ] **Milestone 6 — Cloud DevContainer, Realistic Seed Data, Production Docs & Signoff**
+  - Add `.devcontainer/` (`Dockerfile`, `docker-compose.yml`, `devcontainer.json`) configured for Elixir 1.17.3, OTP 27.2, PostgreSQL 16, Node 20, and port 4000 forwarding.
+  - Write comprehensive idempotent `priv/repo/seeds.exs` (admin + developer accounts, sample posts, build logs, polls, comments, projects, milestones, tasks, communities, channels, messages, proposals, discussions, opportunities, events).
+  - Add [docs/DEPLOYMENT.md](DEPLOYMENT.md) and [docs/BROWSER_TESTING.md](BROWSER_TESTING.md) covering Fly.io/Render/BEAM deployment (why Vercel is not suited directly for stateful LiveView), env vars, secrets, migrations, Oban, WebSockets, backups, rollback, and interactive desktop + mobile acceptance checklists.
+  - Run final full GitHub Actions CI validation and produce the complete final engineering report.

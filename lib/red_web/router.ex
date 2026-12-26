@@ -34,8 +34,11 @@ defmodule RedWeb.Router do
     delete "/sign-out", SessionController, :delete
 
     live_session :public, on_mount: [{RedWeb.UserAuth, :mount_current_user}] do
-      live "/sign-up", AuthenticationLive, :new
+      live "/sign-up", AuthenticationLive, :sign_up
       live "/sign-in", AuthenticationLive, :new
+      live "/passkey/register", RegistrationLive, :new
+      live "/reset-password", PasswordResetLive, :new
+      live "/reset-password/:token", PasswordResetLive, :edit
 
       live "/frontman", FrontmanLive, :index
       live "/frontman/:slug", FrontmanLive, :show

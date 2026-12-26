@@ -39,3 +39,4 @@ config :phoenix,
   sort_verified_routes_query_params: true
 
 config :red, Oban, testing: :inline
+config :red, Red.Accounts.Password, iterations: 1_000

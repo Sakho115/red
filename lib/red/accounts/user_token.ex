@@ -18,7 +18,7 @@ defmodule Red.Accounts.UserToken do
   @foreign_key_type Ecto.ULID
   schema "user_tokens" do
     field :type, Ecto.Enum,
-      values: [:session, :otp, :magic_link_token, :email_verification],
+      values: [:session, :otp, :magic_link_token, :email_verification, :reset_password],
       default: :session
 
     field :value, :binary
@@ -42,7 +42,7 @@ defmodule Red.Accounts.UserToken do
 
   defp put_default_value(changeset) do
     case get_change(changeset, :type) || changeset.data.type do
-      type when type in [:session, :magic_link_token, :email_verification] ->
+      type when type in [:session, :magic_link_token, :email_verification, :reset_password] ->
         if get_change(changeset, :value) do
           changeset
         else

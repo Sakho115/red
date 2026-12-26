@@ -136,4 +136,103 @@ defmodule Red.AccountsTest do
       assert deleted_user.email == user.email
     end
   end
+
+  describe "password authentication, resets, magic links, and suspension" do
+    test "register_with_password/1 validates password strength and hashes securely" do
+      assert {:error, cs} =
+               Accounts.register_with_password(%{
+                 email: "weak@example.com",
+                 username: "weakuser1",
+                 password: "short"
+               })
+
+      assert errors_on(cs)[:password] != []
+
+      assert {:ok, user} =
+               Accounts.register_with_password(%{
+                 email: "ada.lovelace+dev@example.com",
+                 username: "ada_lovelace",
+                 password: "Password123"
+               })
+
+      assert user.password_hash
+      refute user.password_hash =~ "Password123"
+
+      assert {:ok, authed} =
+               Accounts.authenticate_by_email_and_password(
+                 "ADA.LOVELACE+DEV@example.com",
+                 "Password123"
+               )
+
+      assert authed.id == user.id
+
+      assert {:error, :invalid_credentials} =
+               Accounts.authenticate_by_email_and_password(user.email, "WrongPass123")
+
+      assert {:error, :invalid_credentials} =
+               Accounts.authenticate_by_email_and_password("nobody@example.com", "WrongPass123")
+    end
+
+    test "create_or_get_user/1 sanitizes email local parts for valid default usernames" do
+      assert {:ok, user} = Accounts.create_or_get_user("jane.doe+test@example.com")
+      assert Regex.match?(~r/^[a-zA-Z0-9_]{3,20}$/, user.username)
+    end
+
+    test "verify_user_magic_link/1 consumes token after first use" do
+      user = AccountsFixtures.user_fixture()
+      {:ok, token} = Accounts.generate_user_magic_link(user)
+
+      assert {:ok, found} = Accounts.verify_user_magic_link(token)
+      assert found.id == user.id
+      assert {:error, :invalid_or_expired} = Accounts.verify_user_magic_link(token)
+    end
+
+    test "reset_user_password/2 resets password and revokes existing sessions" do
+      user = AccountsFixtures.user_fixture()
+      {:ok, session} = Accounts.create_token(%{user_id: user.id, type: :session})
+      {:ok, reset_token} = Accounts.create_password_reset_token(user)
+
+      assert {:ok, ^user} = Accounts.verify_password_reset_token(reset_token)
+
+      assert {:ok, updated} =
+               Accounts.reset_user_password(reset_token, %{password: "NewSecret99"})
+
+      assert {:ok, _} = Accounts.authenticate_by_email_and_password(updated.email, "NewSecret99")
+      assert {:error, :invalid_or_expired} = Accounts.verify_password_reset_token(reset_token)
+      assert {:error, :not_found} = Accounts.get_by_token(session.value, :session)
+    end
+
+    test "set_user_suspension/3 suspends account and invalidates sessions" do
+      user = AccountsFixtures.user_fixture()
+      {:ok, session} = Accounts.create_token(%{user_id: user.id, type: :session})
+
+      assert {:ok, suspended} = Accounts.set_user_suspension(user, true, "Spam violation")
+      assert suspended.suspended_at
+      assert {:error, :not_found} = Accounts.get_by_token(session.value, :session)
+      assert {:error, :suspended} = Accounts.create_or_get_user(user.email)
+    end
+  end
+
+  describe "skill endorsements and achievements" do
+    test "endorses peer skills and forbids self-endorsement" do
+      dev = AccountsFixtures.user_fixture()
+      peer = AccountsFixtures.user_fixture()
+
+      assert {:error, cs} = Accounts.endorse_skill(dev.id, dev.id, "Elixir")
+      assert "cannot endorse your own skill" in errors_on(cs)[:endorser_id]
+
+      assert {:ok, _} = Accounts.endorse_skill(peer.id, dev.id, "Elixir")
+      assert [%{skill: "Elixir", count: 1}] = Accounts.list_skill_endorsements(dev.id)
+
+      assert {:ok, badge} =
+               Red.Oracle.award_achievement(dev.id, %{
+                 slug: "first_ship",
+                 title: "First Release",
+                 description: "Published an engineering project"
+               })
+
+      assert [%{id: badge_id}] = Red.Oracle.list_user_achievements(dev.id)
+      assert badge_id == badge.id
+    end
+  end
 end

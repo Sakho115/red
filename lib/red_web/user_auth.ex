@@ -12,30 +12,44 @@ defmodule RedWeb.UserAuth do
   def fetch_current_user(conn, _opts) do
     {user_token, conn} = ensure_user_token(conn)
     user = user_token && get_user_by_session_token(user_token)
-    assign(conn, :current_user, user)
+
+    if user && not is_nil(user.suspended_at) do
+      conn
+      |> renew_session()
+      |> assign(:current_user, nil)
+    else
+      assign(conn, :current_user, user)
+    end
   end
 
   def log_in_user(conn, user, _params \\ %{}) do
-    user_agent = get_req_header(conn, "user-agent") |> List.first()
-    ip_address = conn.remote_ip |> Tuple.to_list() |> Enum.join(".")
+    if not is_nil(Map.get(user, :suspended_at)) do
+      conn
+      |> renew_session()
+      |> put_flash(:error, "This account has been suspended.")
+      |> redirect(to: ~p"/sign-in")
+    else
+      user_agent = get_req_header(conn, "user-agent") |> List.first()
+      ip_address = conn.remote_ip |> Tuple.to_list() |> Enum.join(".")
 
-    token_attrs = %{
-      user_id: user.id,
-      type: :session,
-      user_agent: user_agent,
-      ip_address: ip_address,
-      device_name: parse_device_name(user_agent)
-    }
+      token_attrs = %{
+        user_id: user.id,
+        type: :session,
+        user_agent: user_agent,
+        ip_address: ip_address,
+        device_name: parse_device_name(user_agent)
+      }
 
-    {:ok, token} = Accounts.create_token(token_attrs)
-    encoded_token = Base.encode64(token.value, padding: false)
-    user_return_to = get_session(conn, :user_return_to)
+      {:ok, token} = Accounts.create_token(token_attrs)
+      encoded_token = Base.encode64(token.value, padding: false)
+      user_return_to = get_session(conn, :user_return_to)
 
-    conn
-    |> renew_session()
-    |> put_session(:user_token, encoded_token)
-    |> put_session(:live_socket_id, "users_sessions:#{encoded_token}")
-    |> redirect(to: user_return_to || signed_in_path(user))
+      conn
+      |> renew_session()
+      |> put_session(:user_token, encoded_token)
+      |> put_session(:live_socket_id, "users_sessions:#{encoded_token}")
+      |> redirect(to: user_return_to || signed_in_path(user))
+    end
   end
 
   defp parse_device_name(nil), do: "Unknown Device"
@@ -143,12 +157,17 @@ defmodule RedWeb.UserAuth do
   def on_mount(:ensure_authenticated, _params, session, socket) do
     socket = mount_current_user(socket, session)
 
-    if socket.assigns.current_user do
+    if socket.assigns.current_user && is_nil(socket.assigns.current_user.suspended_at) do
       {:cont, socket}
     else
+      msg =
+        if socket.assigns.current_user,
+          do: "This account has been suspended.",
+          else: "You must log in to access this page."
+
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, msg)
         |> Phoenix.LiveView.redirect(to: ~p"/sign-in")
 
       {:halt, socket}
@@ -159,13 +178,19 @@ defmodule RedWeb.UserAuth do
     socket = mount_current_user(socket, session)
 
     case socket.assigns.current_user do
-      %{role: "admin"} ->
+      %{role: "admin", suspended_at: nil} ->
         {:cont, socket}
 
       nil ->
         {:halt,
          socket
          |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+         |> Phoenix.LiveView.redirect(to: ~p"/sign-in")}
+
+      %{suspended_at: suspended_at} when not is_nil(suspended_at) ->
+        {:halt,
+         socket
+         |> Phoenix.LiveView.put_flash(:error, "This account has been suspended.")
          |> Phoenix.LiveView.redirect(to: ~p"/sign-in")}
 
       _ ->

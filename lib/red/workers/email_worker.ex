@@ -63,6 +63,32 @@ defmodule Red.Workers.EmailWorker do
     :ok
   end
 
+  def perform(%Oban.Job{args: %{"to" => to, "token" => token, "kind" => "reset_password"}}) do
+    {from_name, from_email} = mail_sender()
+    url = RedWeb.Endpoint.url() <> "/reset-password/#{URI.encode_www_form(token)}"
+    escaped_url = escape(url)
+
+    Email.new()
+    |> Email.to(to)
+    |> Email.from({from_name, from_email})
+    |> Email.subject("Reset your #{from_name} password")
+    |> Email.html_body("""
+      <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; color: #0f172a;">
+        <h2 style="margin: 0 0 12px; font-size: 20px;">Password Reset Request</h2>
+        <p style="color: #475569;">Use the single-use link below to choose a new password for your #{escape(from_name)} account:</p>
+        <div style="text-align: center; margin: 24px 0;">
+          <a href="#{escaped_url}" style="background-color: #dc2626; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; display: inline-block;">Reset Password</a>
+        </div>
+        <p style="color: #64748b; font-size: 12px; word-break: break-all;">#{escaped_url}</p>
+        <p style="color: #64748b; font-size: 13px; margin-top: 16px;">This link expires in 1 hour. If you did not request it, you can ignore this email.</p>
+      </div>
+    """)
+    |> Email.text_body("Reset your #{from_name} password: #{url} (expires in 1 hour).")
+    |> Mailer.deliver()
+
+    :ok
+  end
+
   def perform(%Oban.Job{args: %{"to" => to, "token" => token}}) do
     {from_name, from_email} = mail_sender()
     url = RedWeb.Endpoint.url() <> "/auth/magic/#{URI.encode_www_form(token)}"

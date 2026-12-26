@@ -33,6 +33,13 @@ defmodule Red.Sentinel.SessionVault do
       {:error, {:revocation_failed, Exception.message(error)}}
   end
 
+  @doc """
+  Broadcasts a WebSocket disconnect signal for a base64-encoded session token.
+  """
+  def broadcast_disconnect(encoded_session_token) when is_binary(encoded_session_token) do
+    broadcast_revocation(encoded_session_token)
+  end
+
   defp broadcast_revocation(session_id) do
     if Process.whereis(Red.PubSub) do
       Phoenix.PubSub.broadcast(Red.PubSub, "sentinel:revocations", {:revoke, session_id})

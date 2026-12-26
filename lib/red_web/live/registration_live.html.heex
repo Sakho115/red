@@ -1,55 +1,62 @@
-<section class="mx-auto w-96 space-y-6">
-  <.live_component module={SupportComponent} id="support-component" />
+<Layouts.app flash={@flash}>
+  <section class="min-h-screen flex items-center justify-center px-4 py-12 bg-[var(--color-bg)]">
+    <div class="w-full max-w-md space-y-6">
+      <div class="text-center space-y-1">
+        <h1 class="text-2xl font-bold tracking-tight">Passkey Registration</h1>
+        <p class="text-xs text-[var(--color-text-muted)]">
+          Optional passwordless hardware or device key sign-up.
+        </p>
+      </div>
 
-  <.simple_form
-    :let={form}
-    :if={@form}
-    for={@form}
-    phx-change="update-form"
-    phx-submit={JS.dispatch("click", to: "#registration-component")}
-    class="grid gap-8"
-  >
-    <fieldset
-      :if={@show_registration?}
-      id="fieldset-registration"
-      class="grid gap-4 bg-gray-50 ring-1 ring-gray-200 shadow-lg p-6 rounded-lg"
-    >
-      <p>Create a <strong>new</strong> account:</p>
+      <.live_component module={SupportComponent} id="support-component" />
 
-      <.input
-        type="email"
-        field={form[:email]}
-        label="Email"
-        phx-debounce="250"
-        autocomplete="username webauthn"
-      />
-      <.live_component
-        disabled={@form.source.valid? == false}
-        module={RegistrationComponent}
-        id="registration-component"
-        app={Red}
-        check_uvpa_available={false}
-        class={[
-          "bg-gray-200 hover:bg-gray-300 hover:text-black rounded transition",
-          "ring ring-transparent focus:ring-gray-400 focus:outline-none",
-          "flex gap-2 items-center justify-center px-4 py-2 w-full",
-          "disabled:cursor-not-allowed disabled:opacity-25"
-        ]}
-      />
+      <.form
+        :if={@form}
+        for={@form}
+        id="passkey-register-form"
+        phx-change="update-form"
+        phx-submit={JS.dispatch("click", to: "#registration-component")}
+        class="red-surface rounded-2xl p-6 space-y-4"
+      >
+        <fieldset :if={@show_registration?} id="fieldset-registration" class="space-y-4">
+          <.input
+            type="email"
+            field={@form[:email]}
+            label="Email"
+            phx-debounce="250"
+            autocomplete="username webauthn"
+          />
+          <.live_component
+            disabled={@form.source.valid? == false}
+            module={RegistrationComponent}
+            id="registration-component"
+            app={Red}
+            check_uvpa_available={false}
+            class={[
+              "w-full red-btn-primary py-2.5 px-4 text-sm flex gap-2 items-center justify-center",
+              "disabled:cursor-not-allowed disabled:opacity-40"
+            ]}
+          />
+          <div class="text-center text-xs">
+            <.link navigate={~p"/sign-in"} class="text-[var(--color-primary)] hover:underline">
+              Back to Email / Password sign in
+            </.link>
+          </div>
+        </fieldset>
+      </.form>
 
-      <.link navigate={~p"/sign-in"} class="underline">Sign into an existing account</.link>
-    </fieldset>
-  </.simple_form>
-  <.form
-    :if={@token_form}
-    for={@token_form}
-    id="token-form"
-    action={~p"/sign-in"}
-    method="post"
-    style="position: absolute; left: -9999px;"
-    phx-mounted={Phoenix.LiveView.JS.dispatch("click", to: "#submit-token")}
-  >
-    <input type="hidden" name="value" value={@token_form[:value].value} />
-    <button type="submit" id="submit-token">Go</button>
-  </.form>
-</section>
+      <.form
+        :if={@token_form}
+        for={@token_form}
+        id="token-form"
+        action={~p"/sign-in"}
+        method="post"
+        style="position: absolute; left: -9999px;"
+        phx-mounted={Phoenix.LiveView.JS.dispatch("click", to: "#submit-token")}
+      >
+        <input type="hidden" name="value" value={@token_form[:value].value} />
+        <button type="submit" id="submit-token">Go</button>
+      </.form>
+    </div>
+  </section>
+</Layouts.app>

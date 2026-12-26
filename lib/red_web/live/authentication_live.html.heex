@@ -14,94 +14,216 @@
         </p>
       </div>
 
-      <div class="red-surface rounded-2xl p-6 sm:p-8 shadow-sm">
-        <%= if @step == :email do %>
-          <form
-            id="auth-email-form"
-            phx-submit="submit_email"
-            phx-change="validate"
-            class="space-y-4"
-          >
-            <div>
-              <label for="email" class="block text-sm font-medium text-[var(--color-text)] mb-1">
-                Email Address
-              </label>
-              <input
-                type="email"
-                name="email"
-                id="email"
-                value={@email}
-                required
-                placeholder="you@example.com"
-                class="red-input"
-              />
-            </div>
+      <div
+        role="tablist"
+        aria-label="Authentication mode"
+        class="grid grid-cols-2 p-1 rounded-xl red-surface-alt text-xs font-semibold"
+      >
+        <button
+          type="button"
+          id="auth-mode-signin"
+          phx-click="switch_mode"
+          phx-value-mode="sign_in"
+          class={[
+            "py-2 rounded-lg transition-colors cursor-pointer",
+            if(@mode == :sign_in,
+              do: "bg-[var(--color-surface)] text-[var(--color-text)] shadow-xs",
+              else: "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            )
+          ]}
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          id="auth-mode-register"
+          phx-click="switch_mode"
+          phx-value-mode="register"
+          class={[
+            "py-2 rounded-lg transition-colors cursor-pointer",
+            if(@mode == :register,
+              do: "bg-[var(--color-surface)] text-[var(--color-text)] shadow-xs",
+              else: "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+            )
+          ]}
+        >
+          Create Account
+        </button>
+      </div>
 
-            <button
-              type="submit"
-              class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
+      <div class="red-surface rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+        <%= cond do %>
+          <% @step == :otp -> %>
+            <form id="auth-otp-form" phx-submit="submit_otp" class="space-y-4">
+              <div>
+                <label for="otp" class="block text-sm font-medium text-[var(--color-text)]">
+                  Enter 6-digit Code
+                </label>
+                <p class="text-xs text-[var(--color-text-muted)] mb-3 mt-1">
+                  We sent a security code to <strong>{@email}</strong>.
+                </p>
+                <input
+                  type="text"
+                  name="otp"
+                  id="otp"
+                  required
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="6"
+                  placeholder="000000"
+                  class="red-input text-center tracking-widest text-2xl py-3 font-mono"
+                  autofocus
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
+              >
+                Verify &amp; Sign In
+              </button>
+
+              <div class="text-center pt-1">
+                <button
+                  type="button"
+                  phx-click="back_to_email"
+                  class="text-sm font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+                >
+                  Use a different email
+                </button>
+              </div>
+            </form>
+          <% @mode == :register -> %>
+            <.form
+              for={@register_form}
+              id="auth-register-form"
+              phx-change="validate_registration"
+              phx-submit="register_password"
+              class="space-y-4"
             >
-              Continue with Email (OTP)
-            </button>
+              <.input
+                field={@register_form[:email]}
+                type="email"
+                label="Email Address"
+                placeholder="you@example.com"
+                required
+              />
+              <div>
+                <.input
+                  field={@register_form[:username]}
+                  type="text"
+                  label="Username"
+                  placeholder="ada_lovelace"
+                  required
+                />
+                <%= if @username_status == :available do %>
+                  <p class="mt-1 text-xs text-[var(--color-success)]">Username is available</p>
+                <% end %>
+                <%= if @username_status == :taken do %>
+                  <p class="mt-1 text-xs text-[var(--color-danger)]">
+                    Unavailable or invalid (3-20 letters, numbers, underscores)
+                  </p>
+                <% end %>
+              </div>
+              <.input
+                field={@register_form[:password]}
+                type="password"
+                label="Password (8+ chars, letters & numbers)"
+                required
+              />
+              <button
+                type="submit"
+                class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
+              >
+                Create Account
+              </button>
+            </.form>
+          <% true -> %>
+            <form
+              id="auth-email-form"
+              phx-submit="submit_email"
+              phx-change="validate"
+              class="space-y-4"
+            >
+              <div>
+                <label for="email" class="block text-sm font-medium text-[var(--color-text)] mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  id="email"
+                  value={@email}
+                  required
+                  placeholder="you@example.com"
+                  class="red-input"
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
+              >
+                Continue with Email (OTP)
+              </button>
+
+              <button
+                type="button"
+                phx-click="submit_magic_link"
+                phx-value-email={@email}
+                class="w-full red-btn-secondary py-2.5 px-4 text-sm inline-flex justify-center items-center gap-2 cursor-pointer"
+              >
+                <.icon name="hero-envelope" class="h-4 w-4 text-[var(--color-primary)]" />
+                <span>Send Magic Link</span>
+              </button>
+            </form>
 
             <div class="relative flex items-center py-1">
               <div class="flex-grow border-t border-[var(--color-border)]"></div>
               <span class="shrink mx-3 text-xs text-[var(--color-text-subtle)] uppercase tracking-wider">
-                or
+                or sign in with password
               </span>
               <div class="flex-grow border-t border-[var(--color-border)]"></div>
             </div>
 
-            <button
-              type="button"
-              phx-click="submit_magic_link"
-              phx-value-email={@email}
-              class="w-full red-btn-secondary py-2.5 px-4 text-sm inline-flex justify-center items-center gap-2 cursor-pointer"
+            <.form
+              for={@password_form}
+              id="auth-password-form"
+              phx-submit="sign_in_password"
+              class="space-y-3"
             >
-              <.icon name="hero-envelope" class="h-4 w-4 text-[var(--color-primary)]" />
-              <span>Send Magic Link</span>
-            </button>
-          </form>
-        <% else %>
-          <form id="auth-otp-form" phx-submit="submit_otp" class="space-y-4">
-            <div>
-              <label for="otp" class="block text-sm font-medium text-[var(--color-text)]">
-                Enter 6-digit Code
-              </label>
-              <p class="text-xs text-[var(--color-text-muted)] mb-3 mt-1">
-                We sent a security code to <strong>{@email}</strong>.
-              </p>
-              <input
-                type="text"
-                name="otp"
-                id="otp"
+              <.input
+                field={@password_form[:email]}
+                id="password-login-email"
+                type="email"
+                label="Email"
                 required
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="6"
-                placeholder="000000"
-                class="red-input text-center tracking-widest text-2xl py-3 font-mono"
-                autofocus
               />
-            </div>
-
-            <button
-              type="submit"
-              class="w-full red-btn-primary py-2.5 px-4 text-sm cursor-pointer"
-            >
-              Verify &amp; Sign In
-            </button>
-
-            <div class="text-center pt-1">
+              <.input
+                field={@password_form[:password]}
+                id="password-login-password"
+                type="password"
+                label="Password"
+                required
+              />
+              <div class="flex items-center justify-between text-xs">
+                <.link navigate={~p"/reset-password"} class="text-[var(--color-primary)] hover:underline">
+                  Forgot password?
+                </.link>
+                <.link
+                  navigate={~p"/passkey/register"}
+                  class="text-[var(--color-text-muted)] hover:underline"
+                >
+                  Use device passkey
+                </.link>
+              </div>
               <button
-                type="button"
-                phx-click="back_to_email"
-                class="text-sm font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+                type="submit"
+                class="w-full red-btn-secondary py-2.5 px-4 text-sm cursor-pointer"
               >
-                Use a different email
+                Sign In with Password
               </button>
-            </div>
-          </form>
+            </.form>
         <% end %>
       </div>
 

@@ -12,6 +12,11 @@ defmodule RedWeb.MagicLinkControllerTest do
       assert redirected_to(conn) == ~p"/onboarding"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Welcome back"
       assert get_session(conn, :user_token)
+
+      # Consumed single-use magic link cannot be replayed
+      reused_conn = get(build_conn(), ~p"/auth/magic/#{token}")
+      assert redirected_to(reused_conn) == ~p"/sign-in"
+      assert Phoenix.Flash.get(reused_conn.assigns.flash, :error) =~ "Invalid or expired"
     end
 
     test "fails with invalid token", %{conn: conn} do

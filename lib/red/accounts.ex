@@ -4,8 +4,9 @@ defmodule Red.Accounts do
   """
   alias Ecto.Changeset
   alias Red.Repo
-  alias Red.Accounts.User
-  alias Red.Accounts.UserToken
+  alias Red.Accounts.{Password, SkillEndorsement, User, UserKey, UserToken}
+  alias Red.Sentinel.SessionVault
+  alias Red.Workers.EmailWorker
   import Ecto.Query
 
   @token_expiration {24, :hour}
@@ -93,6 +94,21 @@ defmodule Red.Accounts do
     |> Repo.preload(preloads)
   end
 
+  @doc """
+  Retrieves a `User` by username (case-insensitive) or returns `nil`.
+  """
+  def get_user_by_username(username, preloads \\ []) when is_binary(username) do
+    normalized = String.downcase(String.trim(username))
+
+    User
+    |> where([u], fragment("lower(?)", u.username) == ^normalized)
+    |> Repo.one()
+    |> case do
+      %User{} = user -> Repo.preload(user, preloads)
+      nil -> nil
+    end
+  end
+
   defp get_expiration_timestamp({expiration, unit} \\ @token_expiration) do
     NaiveDateTime.utc_now()
     |> NaiveDateTime.add(-expiration, unit)
@@ -112,7 +128,8 @@ defmodule Red.Accounts do
         where:
           token.value == ^raw_value and
             token.type == ^type and
-            token.inserted_at > ^expiration_timestamp,
+            token.inserted_at > ^expiration_timestamp and
+            is_nil(user.suspended_at),
         order_by: [desc: token.inserted_at],
         limit: 1
       )
@@ -155,7 +172,7 @@ defmodule Red.Accounts do
       from(user in User,
         join: key in assoc(user, :keys),
         preload: [:keys],
-        where: key.key_id == ^key_id
+        where: key.key_id == ^key_id and is_nil(user.suspended_at)
       )
 
     case Repo.one(query) do
@@ -213,15 +230,166 @@ defmodule Red.Accounts do
   Finds a user by email, or creates one if it doesn't exist.
   """
   def create_or_get_user(email) when is_binary(email) do
-    email = String.downcase(email)
+    email = email |> String.trim() |> String.downcase()
 
     case Repo.get_by(User, email: email) do
+      %User{suspended_at: %DateTime{}} ->
+        {:error, :suspended}
+
       %User{} = user ->
         {:ok, user}
 
       nil ->
-        [username_base | _] = String.split(email, "@")
-        create(%{email: email, username: "#{username_base}_#{:rand.uniform(9999)}"})
+        if registration_open?() do
+          create(%{email: email, username: default_username_from_email(email)})
+        else
+          {:error, :registration_closed}
+        end
+    end
+  end
+
+  @doc """
+  Registers a new user with email, username, and validated password.
+  """
+  def register_with_password(attrs) when is_map(attrs) do
+    if registration_open?() do
+      %User{}
+      |> User.registration_changeset(attrs)
+      |> Repo.insert()
+    else
+      {:error, :registration_closed}
+    end
+  end
+
+  @doc """
+  Authenticates a user by email and password using constant-time verification.
+  """
+  def authenticate_by_email_and_password(email, password)
+      when is_binary(email) and is_binary(password) do
+    normalized = email |> String.trim() |> String.downcase()
+    user = Repo.get_by(User, email: normalized)
+
+    cond do
+      is_nil(user) ->
+        Password.no_user_verify()
+        {:error, :invalid_credentials}
+
+      suspended?(user) ->
+        Password.no_user_verify()
+        {:error, :suspended}
+
+      is_binary(user.password_hash) and Password.verify_password(password, user.password_hash) ->
+        {:ok, user}
+
+      true ->
+        {:error, :invalid_credentials}
+    end
+  end
+
+  def authenticate_by_email_and_password(_, _), do: {:error, :invalid_credentials}
+
+  @doc """
+  Sets or updates a user's password.
+  """
+  def set_user_password(%User{} = user, attrs) do
+    user
+    |> User.password_changeset(attrs)
+    |> Repo.update()
+  end
+
+  @doc """
+  Creates a single-use password reset token and returns the URL-safe token.
+  """
+  def create_password_reset_token(%User{} = user) do
+    case create_token(%{type: :reset_password, user_id: user.id}) do
+      {:ok, token} -> {:ok, Base.url_encode64(token.value, padding: false)}
+      error -> error
+    end
+  end
+
+  @doc """
+  Dispatches a password reset email if an active account matches `email`.
+  Always returns `{:ok, :dispatched}` to prevent account enumeration.
+  """
+  def dispatch_password_reset(email) when is_binary(email) do
+    normalized = email |> String.trim() |> String.downcase()
+
+    with %User{} = user <- Repo.get_by(User, email: normalized),
+         false <- suspended?(user),
+         {:ok, reset_token} <- create_password_reset_token(user) do
+      %{kind: "reset_password", email: user.email, token: reset_token}
+      |> EmailWorker.new()
+      |> Oban.insert()
+    end
+
+    {:ok, :dispatched}
+  end
+
+  @doc """
+  Verifies a password reset token (valid for 1 hour) without consuming it.
+  """
+  def verify_password_reset_token(encoded_token) when is_binary(encoded_token) do
+    expiration_timestamp = get_expiration_timestamp({1, :hour})
+
+    with {:ok, decoded} <- Base.url_decode64(encoded_token, padding: false),
+         %UserToken{user: %User{} = user} <-
+           Repo.one(
+             from t in UserToken,
+               where:
+                 t.type == :reset_password and t.value == ^decoded and
+                   t.inserted_at > ^expiration_timestamp,
+               preload: [:user],
+               order_by: [desc: t.inserted_at],
+               limit: 1
+           ) do
+      if suspended?(user), do: {:error, :suspended}, else: {:ok, user}
+    else
+      _ -> {:error, :invalid_or_expired}
+    end
+  end
+
+  def verify_password_reset_token(_), do: {:error, :invalid_or_expired}
+
+  @doc """
+  Resets a user's password from a valid token, invalidates all reset tokens,
+  and revokes all active sessions across devices.
+  """
+  def reset_user_password(encoded_token, attrs) when is_binary(encoded_token) do
+    case verify_password_reset_token(encoded_token) do
+      {:ok, %User{} = user} ->
+        Repo.transaction(fn ->
+          case user |> User.password_changeset(attrs) |> Repo.update() do
+            {:ok, updated_user} ->
+              from(t in UserToken,
+                where: t.user_id == ^user.id and t.type == :reset_password
+              )
+              |> Repo.delete_all()
+
+              delete_all_user_sessions(user.id)
+              updated_user
+
+            {:error, changeset} ->
+              Repo.rollback(changeset)
+          end
+        end)
+
+      error ->
+        error
+    end
+  end
+
+  defp default_username_from_email(email) do
+    [local | _] = String.split(email, "@")
+    cleaned = Regex.replace(~r/[^a-zA-Z0-9_]/, local, "_")
+    prefix = if String.length(cleaned) < 3, do: "red_#{cleaned}", else: cleaned
+    "#{String.slice(prefix, 0, 14)}_#{:rand.uniform(9999)}"
+  end
+
+  defp registration_open? do
+    if Process.whereis(Red.Zade.PolicyEnforcer) do
+      Red.Zade.PolicyEnforcer.get(:registration_open) != false
+    else
+      true
     end
   end
 
@@ -266,9 +434,8 @@ defmodule Red.Accounts do
 
     case Repo.one(query) do
       %UserToken{} = token ->
-        # Optional: delete the token once it's used so it can't be reused
         Repo.delete(token)
-        {:ok, user}
+        if suspended?(user), do: {:error, :suspended}, else: {:ok, user}
 
       nil ->
         {:error, :invalid_or_expired}
@@ -292,7 +459,8 @@ defmodule Red.Accounts do
   end
 
   @doc """
-  Verifies a magic link token (valid for 15 minutes).
+  Verifies a single-use magic link token (valid for 15 minutes).
+  Consumes the token upon verification and blocks suspended accounts.
   """
   def verify_user_magic_link(encoded_token) when is_binary(encoded_token) do
     expiration_timestamp = get_expiration_timestamp({15, :minute})
@@ -300,21 +468,22 @@ defmodule Red.Accounts do
     case Base.url_decode64(encoded_token, padding: false) do
       {:ok, decoded_value} ->
         query =
-          from(user in User,
-            join: token in assoc(user, :tokens),
+          from(token in UserToken,
             where:
               token.type == :magic_link_token and
                 token.value == ^decoded_value and
                 token.inserted_at > ^expiration_timestamp,
+            preload: [:user],
             order_by: [desc: token.inserted_at],
             limit: 1
           )
 
         case Repo.one(query) do
-          %User{} = user ->
-            {:ok, user}
+          %UserToken{user: %User{} = user} = token ->
+            Repo.delete(token)
+            if suspended?(user), do: {:error, :suspended}, else: {:ok, user}
 
-          nil ->
+          _ ->
             {:error, :invalid_or_expired}
         end
 
@@ -404,16 +573,24 @@ defmodule Red.Accounts do
   end
 
   @doc """
-  Revokes a single session owned by `user_id`.
+  Revokes a single session owned by `user_id` and broadcasts a live disconnect.
   """
   def revoke_user_session(user_id, token_id) do
-    {count, _} =
+    query =
       from(t in UserToken,
         where: t.id == ^token_id and t.user_id == ^user_id and t.type == :session
       )
-      |> Repo.delete_all()
 
-    if count > 0, do: :ok, else: {:error, :not_found}
+    case Repo.one(query) do
+      %UserToken{} = token ->
+        encoded = Base.encode64(token.value, padding: false)
+        Repo.delete(token)
+        SessionVault.broadcast_disconnect(encoded)
+        :ok
+
+      nil ->
+        {:error, :not_found}
+    end
   end
 
   @doc """
@@ -465,14 +642,26 @@ defmodule Red.Accounts do
         display_name: user.display_name,
         bio: user.bio,
         location: user.location,
+        timezone: user.timezone,
+        show_timezone: user.show_timezone,
         website: user.website,
+        github_username: user.github_username,
+        github_url: user.github_url,
+        programming_languages: user.programming_languages,
         skills: user.skills,
         interests: user.interests,
+        portfolio_links: user.portfolio_links,
+        experience: user.experience,
+        education: user.education,
         reputation_score: user.reputation_score,
         contribution_level: user.contribution_level,
         is_private: user.is_private,
+        email_verified_at: user.email_verified_at,
         inserted_at: user.inserted_at
       },
+      passkeys:
+        list_user_keys(user.id)
+        |> Enum.map(fn k -> %{id: k.id, label: k.label, last_used_at: k.last_used_at} end),
       wallets:
         list_wallets(user.id)
         |> Enum.map(
@@ -486,7 +675,8 @@ defmodule Red.Accounts do
         ),
       exported_at: DateTime.utc_now(:second),
       notice:
-        "Off-chain data exported from PostgreSQL. Any optional public on-chain attestations remain immutable."
+        "Off-chain data exported from PostgreSQL. " <>
+          "Any optional public on-chain attestations remain immutable."
     }
   end
 
@@ -621,14 +811,190 @@ defmodule Red.Accounts do
   end
 
   @doc """
-  Lists discoverable suggested users (excluding `exclude_user_id` and private accounts).
+  Lists discoverable suggested users (excluding `exclude_user_id`, private, and suspended accounts).
   """
   def list_suggested_users(exclude_user_id, limit \\ 8) do
     from(u in User,
-      where: u.id != ^exclude_user_id and u.is_private == false,
+      where: u.id != ^exclude_user_id and u.is_private == false and is_nil(u.suspended_at),
       order_by: [desc: u.reputation_score, desc: u.inserted_at],
       limit: ^limit
     )
     |> Repo.all()
   end
+
+  @doc """
+  Registers a new user and persists their initial WebAuthn passkey in one transaction.
+  """
+  def register_with_passkey(user_attrs, %UserKey{} = key_struct) do
+    register_with_passkey(user_attrs, %{
+      key_id: key_struct.key_id,
+      public_key: key_struct.public_key,
+      label: key_struct.label || "Passkey"
+    })
+  end
+
+  def register_with_passkey(user_attrs, key_attrs) when is_map(key_attrs) do
+    if registration_open?() do
+      Repo.transaction(fn ->
+        with {:ok, user} <- %User{} |> User.changeset(user_attrs) |> Repo.insert(),
+             key_params <- Map.put(key_attrs, :user_id, user.id),
+             {:ok, _key} <- %UserKey{} |> UserKey.new_changeset(key_params) |> Repo.insert() do
+          Repo.preload(user, :keys)
+        else
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
+      end)
+    else
+      {:error, :registration_closed}
+    end
+  end
+
+  @doc """
+  Lists registered WebAuthn passkeys for a user.
+  """
+  def list_user_keys(user_id) do
+    from(k in UserKey,
+      where: k.user_id == ^user_id,
+      order_by: [desc: k.last_used_at, desc: k.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Deletes a WebAuthn passkey owned by `user_id`.
+  """
+  def delete_user_key(user_id, key_id) do
+    case Repo.get_by(UserKey, id: key_id, user_id: user_id) do
+      nil -> {:error, :not_found}
+      key -> Repo.delete(key)
+    end
+  end
+
+  @doc """
+  Endorses a developer's technical skill (self-endorsements are forbidden).
+  """
+  def endorse_skill(endorser_id, user_id, skill) do
+    %SkillEndorsement{}
+    |> SkillEndorsement.changeset(%{
+      endorser_id: endorser_id,
+      user_id: user_id,
+      skill: skill
+    })
+    |> Repo.insert()
+  end
+
+  @doc """
+  Removes an existing peer skill endorsement.
+  """
+  def remove_endorsement(endorser_id, user_id, skill) do
+    {count, _} =
+      from(e in SkillEndorsement,
+        where: e.endorser_id == ^endorser_id and e.user_id == ^user_id and e.skill == ^skill
+      )
+      |> Repo.delete_all()
+
+    if count > 0, do: :ok, else: {:error, :not_found}
+  end
+
+  @doc """
+  Aggregates skill endorsement counts and whether `viewer_id` endorsed each skill.
+  """
+  def list_skill_endorsements(user_id, viewer_id \\ nil) do
+    rows =
+      from(e in SkillEndorsement, where: e.user_id == ^user_id)
+      |> Repo.all()
+
+    rows
+    |> Enum.group_by(& &1.skill)
+    |> Enum.map(fn {skill, list} ->
+      %{
+        skill: skill,
+        count: length(list),
+        endorsed_by_viewer: Enum.any?(list, &(&1.endorser_id == viewer_id))
+      }
+    end)
+    |> Enum.sort_by(fn entry -> {-entry.count, entry.skill} end)
+  end
+
+  @doc """
+  Pins or unpins an authored post on a developer's profile.
+  """
+  def pin_post_for_user(%User{} = user, nil) do
+    user
+    |> User.changeset(%{pinned_post_id: nil})
+    |> Repo.update()
+  end
+
+  def pin_post_for_user(%User{} = user, post_id) do
+    case Repo.get_by(Red.Social.Post, id: post_id, user_id: user.id) do
+      nil ->
+        {:error, :forbidden_or_not_found}
+
+      _post ->
+        user
+        |> User.changeset(%{pinned_post_id: post_id})
+        |> Repo.update()
+    end
+  end
+
+  @doc """
+  Suspends or reinstates a user account. Suspending revokes all active sessions
+  and triggers live WebSocket disconnects.
+  """
+  def set_user_suspension(%User{} = user, true, reason) do
+    now = DateTime.utc_now(:second)
+
+    sessions =
+      from(t in UserToken, where: t.user_id == ^user.id and t.type == :session)
+      |> Repo.all()
+
+    with {:ok, updated} <-
+           user
+           |> User.system_changeset(%{
+             suspended_at: now,
+             suspended_reason: reason || "Policy violation"
+           })
+           |> Repo.update() do
+      delete_all_user_sessions(user.id)
+
+      Enum.each(sessions, fn t ->
+        SessionVault.broadcast_disconnect(Base.encode64(t.value, padding: false))
+      end)
+
+      {:ok, updated}
+    end
+  end
+
+  def set_user_suspension(%User{} = user, false, _reason) do
+    user
+    |> User.system_changeset(%{suspended_at: nil, suspended_reason: nil})
+    |> Repo.update()
+  end
+
+  @doc """
+  Searches users for administration moderation views.
+  """
+  def search_users_for_admin(query_str \\ "", limit \\ 40) do
+    pattern = "%#{String.trim(query_str)}%"
+
+    base =
+      if String.trim(query_str) == "" do
+        from(u in User)
+      else
+        from(u in User,
+          where: ilike(u.username, ^pattern) or ilike(u.email, ^pattern)
+        )
+      end
+
+    base
+    |> order_by([u], desc: u.inserted_at)
+    |> limit(^limit)
+    |> Repo.all()
+  end
+
+  @doc """
+  Returns true if the user account is currently suspended.
+  """
+  def suspended?(%User{suspended_at: %DateTime{}}), do: true
+  def suspended?(_), do: false
 end

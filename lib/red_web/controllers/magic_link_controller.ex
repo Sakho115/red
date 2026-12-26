@@ -9,6 +9,11 @@ defmodule RedWeb.MagicLinkController do
         |> put_flash(:info, "Welcome back, #{user.username}!")
         |> RedWeb.UserAuth.log_in_user(user)
 
+      {:error, :suspended} ->
+        conn
+        |> put_flash(:error, "This account has been suspended.")
+        |> redirect(to: ~p"/sign-in")
+
       {:error, _reason} ->
         conn
         |> put_flash(:error, "Invalid or expired magic link.")

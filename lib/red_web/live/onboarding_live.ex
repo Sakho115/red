@@ -22,6 +22,8 @@ defmodule RedWeb.OnboardingLive do
       "display_name" => user.display_name || "",
       "bio" => user.bio || "",
       "location" => user.location || "",
+      "timezone" => user.timezone || "",
+      "programming_languages" => Enum.join(user.programming_languages || [], ", "),
       "skills" => Enum.join(user.skills || [], ", "),
       "interests" => Enum.join(user.interests || [], ", ")
     }
@@ -76,6 +78,7 @@ defmodule RedWeb.OnboardingLive do
 
   def handle_event("complete_onboarding", %{"profile" => params}, socket) do
     skills = parse_csv(params["skills"])
+    languages = parse_csv(params["programming_languages"])
     interests = Enum.uniq(socket.assigns.selected_interests ++ parse_csv(params["interests"]))
 
     attrs = %{
@@ -83,6 +86,8 @@ defmodule RedWeb.OnboardingLive do
       display_name: String.trim(params["display_name"] || ""),
       bio: String.trim(params["bio"] || ""),
       location: String.trim(params["location"] || ""),
+      timezone: String.trim(params["timezone"] || ""),
+      programming_languages: languages,
       skills: skills,
       interests: interests
     }
@@ -97,7 +102,7 @@ defmodule RedWeb.OnboardingLive do
       {:error, changeset} ->
         {:noreply,
          socket
-         |> assign(:form, to_form(changeset))
+         |> assign(:form, to_form(changeset, as: :profile))
          |> put_flash(:error, "Please check the highlighted profile fields.")}
     end
   end

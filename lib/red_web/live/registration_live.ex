@@ -44,7 +44,7 @@ defmodule RedWeb.RegistrationLive do
     }
   end
 
-  def handle_event("update-form", %{"email" => email} = params, socket) do
+  def handle_event("update-form", %{"user" => %{"email" => email} = params}, socket) do
     %{webauthn_user: webauthn_user} = socket.assigns
 
     webauthn_user =
@@ -81,9 +81,13 @@ defmodule RedWeb.RegistrationLive do
 
   def handle_info({:registration_successful, params}, socket) do
     %{form: form} = socket.assigns
-    user_attrs = %{email: form[:email].value, keys: [params[:key]]}
+    email = form[:email].value || ""
+    [raw | _] = String.split(email, "@")
+    cleaned = Regex.replace(~r/[^a-zA-Z0-9_]/, raw, "_")
+    username = "#{String.slice(cleaned, 0, 14)}_#{:rand.uniform(9999)}"
+    user_attrs = %{email: email, username: username}
 
-    with {:ok, %User{id: user_id}} <- Accounts.create(user_attrs),
+    with {:ok, %User{id: user_id}} <- Accounts.register_with_passkey(user_attrs, params[:key]),
          {:ok, %UserToken{value: token_value}} <- Accounts.create_token(%{user_id: user_id}) do
       encoded_token = Base.encode64(token_value, padding: false)
       token_attrs = %{"value" => encoded_token}
@@ -123,7 +127,7 @@ defmodule RedWeb.RegistrationLive do
 
   defp build_form(attrs \\ %{}) do
     %User{}
-    |> User.changeset(attrs)
+    |> User.changeset(Map.put_new(attrs, "username", "passkey_user"))
     |> Map.put(:action, :insert)
     |> to_form()
   end
