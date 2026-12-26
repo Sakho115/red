@@ -156,9 +156,7 @@ ensure_post.(%{
   poll_expires_at: DateTime.add(now, 7 * 86_400, :second)
 })
 
-if not Repo.exists?(
-     from r in PostReaction, where: r.post_id == ^p1.id and r.user_id == ^bob.id
-   ) do
+if not Repo.exists?(from r in PostReaction, where: r.post_id == ^p1.id and r.user_id == ^bob.id) do
   {:ok, _} = Timeline.toggle_reaction(p1.id, bob.id, "like")
 end
 
@@ -254,7 +252,8 @@ m1 =
         Projects.create_milestone(%{
           project_id: proj1.id,
           title: "v0.1 Span Collector",
-          description: "Capture Phoenix router and Ecto query timings without allocation overhead.",
+          description:
+            "Capture Phoenix router and Ecto query timings without allocation overhead.",
           status: "in_progress",
           due_date: Date.add(Date.utc_today(), 14)
         })
