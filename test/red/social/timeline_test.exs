@@ -129,7 +129,11 @@ defmodule Red.Social.TimelineTest do
                })
 
       assert Timeline.get_post!(post.id).comments_count == 3
-      assert Enum.any?(Red.Notifications.list_notifications(mentioned.id), &(&1.type == "mention"))
+
+      assert Enum.any?(
+               Red.Notifications.list_notifications(mentioned.id),
+               &(&1.type == "mention")
+             )
 
       assert {:error, :unauthorized} =
                Timeline.delete_post_comment(c2.id, Red.AccountsFixtures.user_fixture())
@@ -189,7 +193,9 @@ defmodule Red.Social.TimelineTest do
       assert draft_id == scheduled.id
 
       assert :ok =
-               Red.Workers.ScheduledPostWorker.perform(%Oban.Job{args: %{"post_id" => scheduled.id}})
+               Red.Workers.ScheduledPostWorker.perform(%Oban.Job{
+                 args: %{"post_id" => scheduled.id}
+               })
 
       assert {:ok, published} = Timeline.get_post_for_viewer(scheduled.id, stranger.id)
       assert published.status == "published"

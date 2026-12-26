@@ -257,10 +257,17 @@ defmodule RedWeb.PostLive.Show do
     post = Timeline.get_post!(post_id)
 
     case Timeline.request_post_ipfs_pin(post) do
-      {:ok, _} -> {:noreply, put_flash(socket, :info, "Queued for IPFS pinning.")}
-      {:error, :ipfs_not_configured} -> {:noreply, put_flash(socket, :error, "IPFS not configured.")}
-      {:error, :private_post_not_pinned} -> {:noreply, put_flash(socket, :error, "Private posts are not pinned.")}
-      _ -> {:noreply, put_flash(socket, :error, "Could not queue IPFS pin.")}
+      {:ok, _} ->
+        {:noreply, put_flash(socket, :info, "Queued for IPFS pinning.")}
+
+      {:error, :ipfs_not_configured} ->
+        {:noreply, put_flash(socket, :error, "IPFS not configured.")}
+
+      {:error, :private_post_not_pinned} ->
+        {:noreply, put_flash(socket, :error, "Private posts are not pinned.")}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Could not queue IPFS pin.")}
     end
   end
 

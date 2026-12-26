@@ -536,7 +536,8 @@ defmodule Red.Social.Timeline do
     from(p in base,
       where:
         not is_nil(p.server_id) and
-          (p.server_id in subquery(joined_server_ids) or p.server_id in subquery(public_server_ids)),
+          (p.server_id in subquery(joined_server_ids) or
+             p.server_id in subquery(public_server_ids)),
       order_by: [desc: p.inserted_at, desc: p.id]
     )
   end

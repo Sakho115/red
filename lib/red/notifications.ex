@@ -93,7 +93,8 @@ defmodule Red.Notifications do
       true ->
         case Repo.get(User, recipient_id) do
           %User{suspended_at: nil} = user ->
-            if category_enabled?(user, type_str) and not duplicate_recent?(recipient_id, dedup_key) do
+            if category_enabled?(user, type_str) and
+                 not duplicate_recent?(recipient_id, dedup_key) do
               notify(recipient_id, title, body, type_str, metadata,
                 link: link,
                 dedup_key: dedup_key
