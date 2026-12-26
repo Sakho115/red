@@ -1,10 +1,12 @@
 // Project Red Service Worker (safe static-asset & offline fallback strategy)
 // IMPORTANT: Never caches authenticated HTML pages, LiveView sockets, or private API responses.
 
-const CACHE_NAME = "project-red-static-v1";
+const CACHE_NAME = "project-red-static-v2";
 const PRECACHE_URLS = [
   "/offline.html",
   "/images/logo.svg",
+  "/images/icon-192.png",
+  "/images/icon-512.png",
   "/manifest.webmanifest"
 ];
 

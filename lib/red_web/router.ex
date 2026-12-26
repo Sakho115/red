@@ -60,6 +60,7 @@ defmodule RedWeb.Router do
       live "/opportunities", MarketplaceLive, :opportunities
       live "/vault", VaultLive, :index
       live "/wallet", WalletLive, :index
+      live "/governance", GovernanceLive, :index
       live "/settings", SettingsLive, :index
 
       # Unified workspace routes (threads, projects, DMs, communities, channels)

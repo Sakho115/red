@@ -35,14 +35,20 @@ defmodule Red.Vault do
   end
 
   @doc """
-  Returns the list of files for a specific user, based on their project memberships.
+  Returns the list of files accessible to a user (uploaded by them or belonging
+  to a project where they are a member), preloading `:project` and `:versions`.
   """
   def list_files_for_user(user_id) do
+    member_project_ids =
+      from(m in Red.Projects.ProjectMember,
+        where: m.user_id == ^user_id,
+        select: m.project_id
+      )
+
     from(f in File,
-      join: m in Red.Projects.ProjectMember,
-      on: m.project_id == f.project_id,
-      where: m.user_id == ^user_id,
-      order_by: [desc: f.inserted_at]
+      where: f.uploader_id == ^user_id or f.project_id in subquery(member_project_ids),
+      order_by: [desc: f.inserted_at, desc: f.id],
+      preload: [:project, :versions]
     )
     |> Repo.all()
   end
@@ -292,5 +298,151 @@ defmodule Red.Vault do
   """
   def change_file_version(%FileVersion{} = file_version, attrs \\ %{}) do
     FileVersion.changeset(file_version, attrs)
+  end
+
+  @doc """
+  Persists an uploaded file on disk, validates size/extension/quota, computes its
+  SHA-256 integrity digest, and records version 1 in `file_versions`.
+  """
+  def store_uploaded_file(user_id, %{
+        filename: filename,
+        tmp_path: tmp_path,
+        mime_type: mime_type,
+        size: size,
+        visibility: visibility,
+        project_id: project_id
+      }) do
+    with :ok <- validate_upload(user_id, filename, size),
+         {:ok, binary} <- Elixir.File.read(tmp_path) do
+      safe_name =
+        filename
+        |> Path.basename()
+        |> String.replace(~r/[^a-zA-Z0-9._-]/, "_")
+
+      upload_dir = Path.join(:code.priv_dir(:red), "static/uploads/vault")
+      Elixir.File.mkdir_p!(upload_dir)
+      stored_name = "v1_#{Ecto.ULID.generate()}_#{safe_name}"
+      dest_path = Path.join(upload_dir, stored_name)
+      Elixir.File.cp!(tmp_path, dest_path)
+
+      sha256 = Red.Ghost.StorageBridge.compute_sha256(binary)
+
+      Repo.transaction(fn ->
+        {:ok, file} =
+          create_file(%{
+            filename: safe_name,
+            storage_path: dest_path,
+            mime_type: mime_type || "application/octet-stream",
+            size: size,
+            sha256: sha256,
+            visibility: if(visibility in File.visibilities(), do: visibility, else: "private"),
+            project_id: if(is_binary(project_id) and project_id != "", do: project_id, else: nil),
+            uploader_id: user_id,
+            ipfs_pin_status: "not_requested"
+          })
+
+        {:ok, _ver} =
+          create_file_version(%{
+            file_id: file.id,
+            created_by_id: user_id,
+            version_number: 1,
+            storage_path: dest_path
+          })
+
+        Repo.preload(file, [:project, :versions])
+      end)
+    end
+  end
+
+  @doc """
+  Adds a new version to an existing file owned by `user_id`, recomputes SHA-256,
+  and resets stale IPFS pin metadata until re-pinned.
+  """
+  def upload_new_version(file_id, user_id, %{filename: filename, tmp_path: tmp_path, size: size}) do
+    file = get_file!(file_id)
+
+    cond do
+      file.uploader_id != user_id ->
+        {:error, :unauthorized}
+
+      true ->
+        with :ok <- validate_upload(user_id, filename || file.filename, size),
+             {:ok, binary} <- Elixir.File.read(tmp_path) do
+          next_num =
+            (from(v in FileVersion, where: v.file_id == ^file.id, select: max(v.version_number))
+             |> Repo.one() || 1) + 1
+
+          upload_dir = Path.join(:code.priv_dir(:red), "static/uploads/vault")
+          Elixir.File.mkdir_p!(upload_dir)
+          dest_path = Path.join(upload_dir, "v#{next_num}_#{Ecto.ULID.generate()}_#{file.filename}")
+          Elixir.File.cp!(tmp_path, dest_path)
+
+          sha256 = Red.Ghost.StorageBridge.compute_sha256(binary)
+
+          Repo.transaction(fn ->
+            {:ok, version} =
+              create_file_version(%{
+                file_id: file.id,
+                created_by_id: user_id,
+                version_number: next_num,
+                storage_path: dest_path
+              })
+
+            {:ok, updated} =
+              update_file(file, %{
+                storage_path: dest_path,
+                size: size,
+                sha256: sha256,
+                cid: nil,
+                ipfs_pin_status: "not_requested"
+              })
+
+            {updated, version}
+          end)
+        end
+    end
+  end
+
+  def list_file_versions_for(file_id) do
+    from(v in FileVersion,
+      where: v.file_id == ^file_id,
+      order_by: [desc: v.version_number]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Reads the stored file bytes from disk and verifies the live SHA-256 matches the
+  persisted checksum.
+  """
+  def verify_file_integrity(file_id) do
+    file = get_file!(file_id)
+
+    cond do
+      is_nil(file.sha256) or file.sha256 == "" ->
+        {:error, :missing_checksum}
+
+      true ->
+        case Elixir.File.read(file.storage_path) do
+          {:ok, bytes} ->
+            actual = Red.Ghost.StorageBridge.compute_sha256(bytes)
+            if actual == file.sha256, do: {:ok, actual}, else: {:error, :checksum_mismatch}
+
+          {:error, reason} ->
+            {:error, {:file_unreadable, reason}}
+        end
+    end
+  end
+
+  @doc """
+  Reports an uploaded vault file to moderators.
+  """
+  def report_file(file_id, reporter_id, reason) do
+    Red.Social.Timeline.create_report(%{
+      reporter_id: reporter_id,
+      target_type: "file",
+      target_id: file_id,
+      reason: reason
+    })
   end
 end

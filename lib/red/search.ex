@@ -96,8 +96,14 @@ defmodule Red.Search do
   end
 
   def search_public_threads(pattern, limit \\ 10) do
+    private_proj_ids = from(pr in Project, where: pr.visibility != "public", select: pr.id)
+    private_srv_ids = from(s in Server, where: s.visibility != "public", select: s.id)
+
     from(t in Thread,
-      where: ilike(t.title, ^pattern) or ilike(t.content, ^pattern),
+      where:
+        (is_nil(t.project_id) or t.project_id not in subquery(private_proj_ids)) and
+          (is_nil(t.server_id) or t.server_id not in subquery(private_srv_ids)) and
+          (ilike(t.title, ^pattern) or ilike(t.content, ^pattern)),
       order_by: [desc: t.inserted_at],
       limit: ^limit
     )

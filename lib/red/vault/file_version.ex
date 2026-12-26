@@ -16,7 +16,7 @@ defmodule Red.Vault.FileVersion do
   @doc false
   def changeset(file_version, attrs) do
     file_version
-    |> cast(attrs, [:version_number, :storage_path])
+    |> cast(attrs, [:version_number, :storage_path, :file_id, :created_by_id])
     |> validate_required([:version_number, :storage_path])
   end
 end

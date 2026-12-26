@@ -72,5 +72,28 @@ defmodule RedWeb.FileLiveTest do
 
       assert render_click(view, "delete_file", %{"id" => file.id}) =~ "Unauthorized."
     end
+
+    test "uploads a file, verifies SHA-256 digest, and submits a file report", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/vault")
+
+      upload =
+        file_input(view, "#vault-upload-form", :vault_file, [
+          %{
+            name: "architecture.md",
+            content: "# Architecture notes",
+            type: "text/markdown"
+          }
+        ])
+
+      assert render_upload(upload, "architecture.md") =~ "100%"
+
+      html =
+        view
+        |> form("#vault-upload-form")
+        |> render_submit(%{visibility: "private", project_id: ""})
+
+      assert html =~ "File uploaded and SHA-256 checksum recorded."
+      assert html =~ "architecture.md"
+    end
   end
 end

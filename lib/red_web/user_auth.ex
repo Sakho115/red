@@ -158,6 +158,11 @@ defmodule RedWeb.UserAuth do
     socket = mount_current_user(socket, session)
 
     if socket.assigns.current_user && is_nil(socket.assigns.current_user.suspended_at) do
+      socket =
+        Phoenix.Component.assign_new(socket, :system_announcements, fn ->
+          Red.Moderation.list_active_announcements()
+        end)
+
       {:cont, socket}
     else
       msg =

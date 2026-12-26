@@ -28,6 +28,8 @@ defmodule Red.Vault.File do
     belongs_to :channel, Red.Communities.Channel
     belongs_to :uploader, Red.Accounts.User
 
+    has_many :versions, Red.Vault.FileVersion
+
     timestamps(type: :utc_datetime)
   end
 

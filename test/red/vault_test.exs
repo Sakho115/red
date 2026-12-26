@@ -136,4 +136,48 @@ defmodule Red.VaultTest do
       assert %Ecto.Changeset{} = Vault.change_file_version(file_version)
     end
   end
+
+  describe "uploads, integrity, versioning, and moderation" do
+    import Red.AccountsFixtures
+
+    test "stores uploaded file, computes SHA-256, verifies integrity, and creates v2" do
+      user = user_fixture()
+      tmp = Path.join(System.tmp_dir!(), "vault_test_#{Ecto.ULID.generate()}.md")
+      File.write!(tmp, "# Project Red Spec v1")
+
+      assert {:ok, file} =
+               Vault.store_uploaded_file(user.id, %{
+                 filename: "spec.md",
+                 tmp_path: tmp,
+                 mime_type: "text/markdown",
+                 size: byte_size("# Project Red Spec v1"),
+                 visibility: "public",
+                 project_id: nil
+               })
+
+      assert file.filename == "spec.md"
+      assert is_binary(file.sha256)
+      assert {:ok, _} = Vault.verify_file_integrity(file.id)
+
+      tmp2 = Path.join(System.tmp_dir!(), "vault_test_v2_#{Ecto.ULID.generate()}.md")
+      File.write!(tmp2, "# Project Red Spec v2")
+
+      assert {:ok, {updated, v2}} =
+               Vault.upload_new_version(file.id, user.id, %{
+                 filename: "spec.md",
+                 tmp_path: tmp2,
+                 size: byte_size("# Project Red Spec v2")
+               })
+
+      assert v2.version_number == 2
+      assert updated.sha256 != file.sha256
+      assert length(Vault.list_file_versions_for(file.id)) == 2
+
+      assert {:ok, report} = Vault.report_file(file.id, user.id, "Corrupted export")
+      assert report.target_type == "file"
+
+      File.rm(tmp)
+      File.rm(tmp2)
+    end
+  end
 end

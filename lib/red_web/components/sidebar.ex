@@ -61,6 +61,9 @@ defmodule RedWeb.Sidebar do
         <.nav_link href={~p"/vault"} icon="hero-archive-box" active={@active_tab == :vault}>
           Vault
         </.nav_link>
+        <.nav_link href={~p"/governance"} icon="hero-scale" active={@active_tab == :governance}>
+          Governance
+        </.nav_link>
         <.nav_link href={~p"/notifications"} icon="hero-bell" active={@active_tab == :notifications}>
           <span>Notifications</span>
           <%= if @unread_count > 0 do %>

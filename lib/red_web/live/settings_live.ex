@@ -9,6 +9,7 @@ defmodule RedWeb.SettingsLive do
 
   alias Red.Accounts
   alias Red.Accounts.User
+  alias Red.Moderation
   alias Red.Social
   alias RedWeb.DesignSystem
 
@@ -47,7 +48,9 @@ defmodule RedWeb.SettingsLive do
      |> assign(:blocked, Social.list_blocked_users(user.id))
      |> assign(:muted, Social.list_muted_users(user.id))
      |> assign(:export_json, nil)
-     |> assign(:confirm_delete, false)}
+     |> assign(:confirm_delete, false)
+     |> assign(:appeal_form, to_form(%{"subject" => "", "message" => ""}, as: :appeal))
+     |> assign(:user_appeals, Moderation.list_user_appeals(user.id))}
   end
 
   @impl true
@@ -334,6 +337,22 @@ defmodule RedWeb.SettingsLive do
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not delete account.")}
+    end
+  end
+
+  def handle_event("submit_appeal", %{"appeal" => attrs}, socket) do
+    user = socket.assigns.current_user
+
+    case Moderation.submit_appeal(user, attrs) do
+      {:ok, _appeal} ->
+        {:noreply,
+         socket
+         |> assign(:appeal_form, to_form(%{"subject" => "", "message" => ""}, as: :appeal))
+         |> assign(:user_appeals, Moderation.list_user_appeals(user.id))
+         |> put_flash(:info, "Moderation appeal submitted for review.")}
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "Please enter both a subject and explanation.")}
     end
   end
 
@@ -900,75 +919,133 @@ defmodule RedWeb.SettingsLive do
                 </section>
               </div>
             <% :appearance -> %>
-              <section class="red-surface rounded-xl p-6 flex items-center justify-between gap-4">
-                <div>
-                  <h2 class="text-sm font-semibold">Color Theme</h2>
-                  <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
-                    Choose light, dark, or match your system preference.
-                  </p>
-                </div>
-                <Layouts.theme_toggle />
-              </section>
-            <% :notifications -> %>
-              <form
-                id="notification-prefs-form"
-                phx-submit="save_notification_prefs"
-                class="red-surface rounded-xl p-6 space-y-3"
-              >
-                <h2 class="text-sm font-semibold">Notification Preferences</h2>
-                <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="notifications[followers]"
-                    value="true"
-                    checked={notif_pref(@current_user, "followers")}
-                  />
-                  <span>New followers</span>
-                </label>
-                <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="notifications[interactions]"
-                    value="true"
-                    checked={notif_pref(@current_user, "interactions")}
-                  />
-                  <span>Likes, comments, replies, mentions &amp; reposts</span>
-                </label>
-                <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="notifications[messages]"
-                    value="true"
-                    checked={notif_pref(@current_user, "messages")}
-                  />
-                  <span>Direct messages &amp; invitations</span>
-                </label>
-                <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="notifications[projects]"
-                    value="true"
-                    checked={notif_pref(@current_user, "projects")}
-                  />
-                  <span>Project updates &amp; moderation decisions</span>
-                </label>
-                <label class="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="notifications[email_digest]"
-                    value="true"
-                    checked={notif_pref(@current_user, "email_digest", false)}
-                  />
-                  <span>Email notification delivery when offline</span>
-                </label>
-                <div class="pt-2">
-                  <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
-                    Save notification settings
+              <div class="space-y-4">
+                <section class="red-surface rounded-xl p-6 flex items-center justify-between gap-4">
+                  <div>
+                    <h2 class="text-sm font-semibold">Color Theme</h2>
+                    <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+                      Choose light, dark, or match your system preference.
+                    </p>
+                  </div>
+                  <Layouts.theme_toggle />
+                </section>
+
+                <section class="red-surface rounded-xl p-6 flex items-center justify-between gap-4">
+                  <div>
+                    <h2 class="text-sm font-semibold">Install Project Red (PWA)</h2>
+                    <p class="text-xs text-[var(--color-text-muted)] mt-0.5">
+                      Install as a standalone app on desktop or mobile when supported by your browser.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    id="pwa-install-btn"
+                    phx-click={JS.dispatch("red:install-pwa")}
+                    class="red-btn-secondary px-4 py-2 text-xs cursor-pointer shrink-0"
+                  >
+                    Install App
                   </button>
-                </div>
-              </form>
+                </section>
+              </div>
+            <% :notifications -> %>
+              <div class="space-y-4">
+                <form
+                  id="notification-prefs-form"
+                  phx-submit="save_notification_prefs"
+                  class="red-surface rounded-xl p-6 space-y-3"
+                >
+                  <h2 class="text-sm font-semibold">Notification Preferences</h2>
+                  <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notifications[followers]"
+                      value="true"
+                      checked={notif_pref(@current_user, "followers")}
+                    />
+                    <span>New followers</span>
+                  </label>
+                  <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notifications[interactions]"
+                      value="true"
+                      checked={notif_pref(@current_user, "interactions")}
+                    />
+                    <span>Likes, comments, replies, mentions &amp; reposts</span>
+                  </label>
+                  <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notifications[messages]"
+                      value="true"
+                      checked={notif_pref(@current_user, "messages")}
+                    />
+                    <span>Direct messages &amp; invitations</span>
+                  </label>
+                  <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notifications[projects]"
+                      value="true"
+                      checked={notif_pref(@current_user, "projects")}
+                    />
+                    <span>Project updates &amp; moderation decisions</span>
+                  </label>
+                  <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notifications[email_digest]"
+                      value="true"
+                      checked={notif_pref(@current_user, "email_digest", false)}
+                    />
+                    <span>Email notification delivery when offline</span>
+                  </label>
+                  <div class="pt-2 flex flex-wrap items-center gap-2">
+                    <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
+                      Save notification settings
+                    </button>
+                    <button
+                      type="button"
+                      id="push-permission-btn"
+                      phx-click={JS.dispatch("red:request-notifications")}
+                      class="red-btn-secondary px-4 py-2 text-xs cursor-pointer"
+                    >
+                      Enable Browser Alerts
+                    </button>
+                  </div>
+                </form>
+              </div>
             <% :data -> %>
               <div class="space-y-4">
+                <section class="red-surface rounded-xl p-5 space-y-3">
+                  <h2 class="text-sm font-semibold">Moderation Appeals</h2>
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    Request human review of a content removal or account warning.
+                  </p>
+                  <.form
+                    for={@appeal_form}
+                    id="moderation-appeal-form"
+                    phx-submit="submit_appeal"
+                    class="space-y-2.5"
+                  >
+                    <.input field={@appeal_form[:subject]} type="text" label="Subject" />
+                    <.input field={@appeal_form[:message]} type="textarea" label="Explanation" />
+                    <button type="submit" class="red-btn-secondary px-4 py-1.5 text-xs cursor-pointer">
+                      Submit Appeal
+                    </button>
+                  </.form>
+                  <%= if @user_appeals != [] do %>
+                    <div class="pt-2 border-t border-[var(--color-border)] space-y-1.5 text-xs">
+                      <%= for appeal <- @user_appeals do %>
+                        <div class="flex justify-between">
+                          <span class="font-medium">{appeal.subject}</span>
+                          <DesignSystem.pill_badge>{appeal.status}</DesignSystem.pill_badge>
+                        </div>
+                      <% end %>
+                    </div>
+                  <% end %>
+                </section>
+
                 <section class="red-surface rounded-xl p-5 space-y-3">
                   <h2 class="text-sm font-semibold">Export Account Data</h2>
                   <p class="text-xs text-[var(--color-text-muted)]">

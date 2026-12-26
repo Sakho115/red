@@ -1,11 +1,13 @@
 defmodule RedWeb.WalletLive do
   @moduledoc """
-  Optional Web3 identity & wallet management dashboard.
+  Optional Web3 identity, wallet management, and verifiable contribution credentials.
   Non-custodial only: never requests or stores seed phrases or private keys.
   """
   use RedWeb, :live_view
 
   alias Red.Accounts
+  alias Red.Oracle
+  alias Red.Social.Discussions
   alias RedWeb.DesignSystem
 
   @impl true
@@ -15,6 +17,18 @@ defmodule RedWeb.WalletLive do
     verifier_configured =
       not is_nil(Keyword.get(Application.get_env(:red, :web3, []), :signature_verifier))
 
+    achievements = Oracle.list_user_achievements(user.id)
+    endorsements = Accounts.list_endorsements(user.id)
+
+    reputation =
+      Oracle.reputation_breakdown(%{
+        verified_projects: length(Red.Projects.list_user_projects(user.id)),
+        helpful_answers: Discussions.count_user_solutions(user.id),
+        peer_endorsements: length(endorsements),
+        verified_achievements: length(achievements),
+        verified_passkey: length(Accounts.list_user_keys(user.id)) > 0
+      })
+
     {:ok,
      socket
      |> assign(:page_title, "Identity & Web3")
@@ -23,7 +37,9 @@ defmodule RedWeb.WalletLive do
      |> assign(:challenge, nil)
      |> assign(:challenge_form, to_form(%{"address" => ""}, as: :challenge))
      |> assign(:verify_form, to_form(%{"signature" => ""}, as: :verify))
-     |> assign(:ipfs_status, Red.Ghost.ipfs_status())}
+     |> assign(:ipfs_status, Red.Ghost.ipfs_status())
+     |> assign(:achievements, achievements)
+     |> assign(:reputation, reputation)}
   end
 
   @impl true
@@ -170,10 +186,57 @@ defmodule RedWeb.WalletLive do
             <% end %>
           </section>
 
+          <section id="portable-credentials-panel" class="red-surface rounded-xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold">
+                  Contribution Reputation &amp; Verifiable Credentials
+                </h2>
+                <p class="text-xs text-[var(--color-text-muted)]">
+                  Transparent off-chain contribution breakdown computed by Oracle.
+                </p>
+              </div>
+              <DesignSystem.pill_badge tone="primary">
+                {@reputation.level} · {@reputation.total} pts
+              </DesignSystem.pill_badge>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <%= for {factor, pts} <- @reputation.factors do %>
+                <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-alt)] p-3">
+                  <span class="block text-[var(--color-text-subtle)] capitalize">
+                    {factor |> Atom.to_string() |> String.replace("_", " ")}
+                  </span>
+                  <span class="font-semibold text-sm">{pts}</span>
+                </div>
+              <% end %>
+            </div>
+
+            <%= if @achievements == [] do %>
+              <p class="text-xs text-[var(--color-text-subtle)]">
+                No verified achievement badges earned yet.
+              </p>
+            <% else %>
+              <div class="flex flex-wrap gap-2">
+                <%= for ach <- @achievements do %>
+                  <DesignSystem.pill_badge tone="success">{ach.title}</DesignSystem.pill_badge>
+                <% end %>
+              </div>
+            <% end %>
+          </section>
+
           <section class="red-surface rounded-xl p-5 space-y-2">
             <h2 class="text-base font-semibold">IPFS Ownership Distinction</h2>
             <p class="text-xs text-[var(--color-text-muted)] leading-relaxed">
-              Project Red distinguishes between content author account, SHA-256 integrity digest, IPFS CID, wallet signature, optional on-chain attestation, and legal copyright. IPFS pinning status on this server: <strong>{if(@ipfs_status.configured?, do: Atom.to_string(@ipfs_status.provider), else: "unconfigured")}</strong>.
+              Project Red distinguishes between content author account, SHA-256 integrity digest,
+              IPFS CID, wallet signature, optional on-chain attestation, and legal copyright.
+              IPFS pinning status on this server:
+              <strong>
+                {if(@ipfs_status.configured?,
+                  do: Atom.to_string(@ipfs_status.provider),
+                  else: "unconfigured"
+                )}
+              </strong>.
             </p>
           </section>
         </div>
