@@ -7,6 +7,7 @@ defmodule Red.Communities do
   import Ecto.Query, warn: false
 
   alias Red.Accounts.User
+
   alias Red.Communities.{
     Category,
     Channel,
@@ -19,6 +20,7 @@ defmodule Red.Communities do
     Server,
     ServerMember
   }
+
   alias Red.Notifications
   alias Red.Repo
   alias Red.Social

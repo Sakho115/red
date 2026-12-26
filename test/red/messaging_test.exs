@@ -133,7 +133,13 @@ defmodule Red.MessagingTest do
       {:ok, server} =
         Red.Communities.create_server(%{name: "Secure Org", visibility: "private"}, owner.id)
 
-      {:ok, _} = Red.Communities.create_server_member(%{server_id: server.id, user_id: member.id, role: "member"})
+      {:ok, _} =
+        Red.Communities.create_server_member(%{
+          server_id: server.id,
+          user_id: member.id,
+          role: "member"
+        })
+
       {_srv, categories} = Red.Communities.get_server_tree(server.id)
       all_ch = Enum.flat_map(categories, & &1.channels)
       announcements = Enum.find(all_ch, &(&1.name == "announcements"))
@@ -143,13 +149,19 @@ defmodule Red.MessagingTest do
                Messaging.create_message_authorized(general.id, outsider, %{"content" => "Sneak"})
 
       assert {:error, :unauthorized} =
-               Messaging.create_message_authorized(announcements.id, member, %{"content" => "No mod"})
+               Messaging.create_message_authorized(announcements.id, member, %{
+                 "content" => "No mod"
+               })
 
       assert {:ok, mod_post} =
-               Messaging.create_message_authorized(announcements.id, owner, %{"content" => "Release 1.0"})
+               Messaging.create_message_authorized(announcements.id, owner, %{
+                 "content" => "Release 1.0"
+               })
 
       assert {:ok, msg} =
-               Messaging.create_message_authorized(general.id, member, %{"content" => "Hello team"})
+               Messaging.create_message_authorized(general.id, member, %{
+                 "content" => "Hello team"
+               })
 
       assert {:error, :unauthorized} =
                Messaging.update_message_authorized(msg.id, owner.id, %{content: "Tampered"})

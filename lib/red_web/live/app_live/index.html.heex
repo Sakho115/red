@@ -22,7 +22,10 @@
       >
         <div class="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <.link navigate={~p"/s/#{@active_server.id}"} class="font-bold text-sm truncate block hover:underline">
+            <.link
+              navigate={~p"/s/#{@active_server.id}"}
+              class="font-bold text-sm truncate block hover:underline"
+            >
               {@active_server.name}
             </.link>
             <span class="text-[11px] text-[var(--color-text-subtle)] capitalize">
@@ -89,8 +92,10 @@
                   class={[
                     "flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm transition-colors",
                     if(to_string(@active_channel_id) == to_string(channel.id),
-                      do: "bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-medium",
-                      else: "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text)]"
+                      do:
+                        "bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-medium",
+                      else:
+                        "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text)]"
                     )
                   ]}
                 >
@@ -121,18 +126,26 @@
         <%= cond do %>
           <% @server_forbidden? -> %>
             <div class="max-w-lg mx-auto my-16 px-4">
-              <div id="private-community-gate" class="red-surface rounded-2xl p-8 text-center space-y-3">
-                <.icon name="hero-lock-closed" class="w-8 h-8 mx-auto text-[var(--color-text-subtle)]" />
+              <div
+                id="private-community-gate"
+                class="red-surface rounded-2xl p-8 text-center space-y-3"
+              >
+                <.icon
+                  name="hero-lock-closed"
+                  class="w-8 h-8 mx-auto text-[var(--color-text-subtle)]"
+                />
                 <h1 class="text-lg font-bold">Private Community</h1>
                 <p class="text-sm text-[var(--color-text-muted)]">
                   This community is invite-only. Ask a community member for an invite link to join.
                 </p>
-                <.link navigate={~p"/explore"} class="inline-block red-btn-primary px-4 py-2 text-xs">
+                <.link
+                  navigate={~p"/explore"}
+                  class="inline-block red-btn-primary px-4 py-2 text-xs"
+                >
                   Browse public communities
                 </.link>
               </div>
             </div>
-
           <% @current_view_type == :server_home && @active_server -> %>
             <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
               <div class="red-surface rounded-2xl p-6 space-y-4">
@@ -145,7 +158,8 @@
                       </span>
                     </div>
                     <p class="text-sm text-[var(--color-text-muted)]">
-                      {@active_server.description || "Collaborative developer community on Project Red."}
+                      {@active_server.description ||
+                        "Collaborative developer community on Project Red."}
                     </p>
                   </div>
 
@@ -196,7 +210,9 @@
                 <% end %>
 
                 <div class="md:hidden space-y-2 pt-2">
-                  <p class="text-xs font-semibold text-[var(--color-text-subtle)] uppercase">Channels</p>
+                  <p class="text-xs font-semibold text-[var(--color-text-subtle)] uppercase">
+                    Channels
+                  </p>
                   <div class="flex flex-wrap gap-1.5">
                     <%= for cat <- @categories, ch <- cat.channels do %>
                       <.link
@@ -211,7 +227,10 @@
               </div>
 
               <%= if @can_moderate? && @membership_requests != [] do %>
-                <section id="membership-requests-panel" class="red-surface rounded-2xl p-5 space-y-3">
+                <section
+                  id="membership-requests-panel"
+                  class="red-surface rounded-2xl p-5 space-y-3"
+                >
                   <h2 class="text-sm font-semibold">
                     Pending Membership Requests ({length(@membership_requests)})
                   </h2>
@@ -257,7 +276,10 @@
                 <div class="divide-y divide-[var(--color-border)] text-sm">
                   <%= for m <- @members do %>
                     <div class="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                      <.link navigate={~p"/u/#{m.user.username}"} class="hover:underline font-medium">
+                      <.link
+                        navigate={~p"/u/#{m.user.username}"}
+                        class="hover:underline font-medium"
+                      >
                         {m.user.display_name || m.user.username}
                         <span class="text-xs text-[var(--color-text-subtle)] ml-1">
                           @{m.user.username}
@@ -272,7 +294,9 @@
                             type="button"
                             phx-click="change_member_role"
                             phx-value-user-id={m.user_id}
-                            phx-value-role={if(m.role == "moderator", do: "member", else: "moderator")}
+                            phx-value-role={
+                              if(m.role == "moderator", do: "member", else: "moderator")
+                            }
                             class="text-xs text-[var(--color-primary)] hover:underline cursor-pointer"
                           >
                             {if(m.role == "moderator", do: "Demote", else: "Make moderator")}
@@ -292,7 +316,6 @@
                 </div>
               </section>
             </div>
-
           <% @current_view_type == :dms_home -> %>
             <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
               <div class="flex flex-wrap items-center justify-between gap-3">
@@ -330,7 +353,10 @@
                         required
                       />
                     </div>
-                    <button type="submit" class="red-btn-primary px-4 py-2 text-xs self-end cursor-pointer">
+                    <button
+                      type="submit"
+                      class="red-btn-primary px-4 py-2 text-xs self-end cursor-pointer"
+                    >
                       Message
                     </button>
                   </div>
@@ -358,7 +384,10 @@
                         required
                       />
                     </div>
-                    <button type="submit" class="red-btn-secondary px-4 py-2 text-xs self-end cursor-pointer">
+                    <button
+                      type="submit"
+                      class="red-btn-secondary px-4 py-2 text-xs self-end cursor-pointer"
+                    >
                       Create group
                     </button>
                   </div>
@@ -368,11 +397,16 @@
               <% pending_requests = Enum.filter(@dm_entries, & &1.pending_for_me?) %>
               <%= if pending_requests != [] do %>
                 <section id="dm-requests-section" class="red-surface rounded-xl p-5 space-y-3">
-                  <h2 class="text-sm font-semibold">Message Requests ({length(pending_requests)})</h2>
+                  <h2 class="text-sm font-semibold">
+                    Message Requests ({length(pending_requests)})
+                  </h2>
                   <div class="space-y-2">
                     <%= for req <- pending_requests do %>
                       <div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)]">
-                        <.link navigate={~p"/dms/#{req.channel.id}"} class="text-sm font-medium hover:underline">
+                        <.link
+                          navigate={~p"/dms/#{req.channel.id}"}
+                          class="text-sm font-medium hover:underline"
+                        >
                           {req.label}
                         </.link>
                         <div class="flex gap-2">
@@ -414,7 +448,12 @@
                       >
                         <div class="flex items-center gap-2.5 min-w-0">
                           <.icon
-                            name={if(entry.channel.dm_kind == "group", do: "hero-users", else: "hero-user")}
+                            name={
+                              if(entry.channel.dm_kind == "group",
+                                do: "hero-users",
+                                else: "hero-user"
+                              )
+                            }
                             class="w-4 h-4 text-[var(--color-text-subtle)] shrink-0"
                           />
                           <span class="text-sm font-medium truncate">{entry.label}</span>
@@ -458,7 +497,6 @@
                 <% end %>
               </section>
             </div>
-
           <% @current_view_type == :threads -> %>
             {live_render(@socket, RedWeb.ThreadLive.Index,
               id: "threads-app",
@@ -468,7 +506,6 @@
                 "nested_params" => @nested_params
               }
             )}
-
           <% @current_view_type == :projects -> %>
             {live_render(@socket, RedWeb.ProjectLive.Index,
               id: "projects-app",
@@ -478,7 +515,6 @@
                 "nested_params" => @nested_params
               }
             )}
-
           <% @current_view_type == :project && @active_channel -> %>
             {live_render(@socket, RedWeb.ChannelLive.Project,
               id: "project-ch-#{@active_channel.id}",
@@ -487,7 +523,6 @@
                 "current_user_id" => @current_user.id
               }
             )}
-
           <% @current_view_type in [:chat, :general_chat, :announcement, :posts, :forum, :files, :hackathons, :listings] -> %>
             {live_render(@socket, RedWeb.ChannelLive.Chat,
               id: "chat-#{(@active_channel && @active_channel.id) || @active_dm_id}",
@@ -496,7 +531,6 @@
                 "current_user_id" => @current_user.id
               }
             )}
-
           <% true -> %>
             <div class="p-8 text-center">
               <.link navigate={~p"/"} class="red-btn-primary px-5 py-2.5 text-sm">
@@ -518,7 +552,11 @@
         <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-bold">Create Community</h2>
-            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+            <button
+              type="button"
+              phx-click="close_modal"
+              class="text-xs text-[var(--color-text-subtle)] cursor-pointer"
+            >
               Close
             </button>
           </div>
@@ -528,7 +566,12 @@
             phx-submit="create_server"
             class="space-y-3"
           >
-            <.input field={@create_server_form[:name]} type="text" label="Community Name" required />
+            <.input
+              field={@create_server_form[:name]}
+              type="text"
+              label="Community Name"
+              required
+            />
             <.input field={@create_server_form[:category]} type="text" label="Category" />
             <.input
               field={@create_server_form[:visibility]}
@@ -541,9 +584,17 @@
               ]}
             />
             <.input field={@create_server_form[:description]} type="textarea" label="Description" />
-            <.input field={@create_server_form[:rules]} type="textarea" label="Community Rules (optional)" />
+            <.input
+              field={@create_server_form[:rules]}
+              type="textarea"
+              label="Community Rules (optional)"
+            />
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+              <button
+                type="button"
+                phx-click="close_modal"
+                class="red-btn-secondary px-4 py-2 text-xs cursor-pointer"
+              >
                 Cancel
               </button>
               <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
@@ -565,7 +616,11 @@
         <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-bold">Create Channel</h2>
-            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+            <button
+              type="button"
+              phx-click="close_modal"
+              class="text-xs text-[var(--color-text-subtle)] cursor-pointer"
+            >
               Close
             </button>
           </div>
@@ -589,7 +644,11 @@
             />
             <.input field={@create_channel_form[:topic]} type="text" label="Topic (optional)" />
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+              <button
+                type="button"
+                phx-click="close_modal"
+                class="red-btn-secondary px-4 py-2 text-xs cursor-pointer"
+              >
                 Cancel
               </button>
               <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
@@ -611,7 +670,11 @@
         <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-bold">Invite Members to {@active_server.name}</h2>
-            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+            <button
+              type="button"
+              phx-click="close_modal"
+              class="text-xs text-[var(--color-text-subtle)] cursor-pointer"
+            >
               Close
             </button>
           </div>
@@ -649,7 +712,11 @@
         <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-bold">Community Settings</h2>
-            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+            <button
+              type="button"
+              phx-click="close_modal"
+              class="text-xs text-[var(--color-text-subtle)] cursor-pointer"
+            >
               Close
             </button>
           </div>
@@ -671,10 +738,18 @@
                 {"Private (invite-only)", "private"}
               ]}
             />
-            <.input field={@server_settings_form[:description]} type="textarea" label="Description" />
+            <.input
+              field={@server_settings_form[:description]}
+              type="textarea"
+              label="Description"
+            />
             <.input field={@server_settings_form[:rules]} type="textarea" label="Rules" />
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+              <button
+                type="button"
+                phx-click="close_modal"
+                class="red-btn-secondary px-4 py-2 text-xs cursor-pointer"
+              >
                 Cancel
               </button>
               <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
@@ -696,7 +771,11 @@
         <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-bold">Report {@active_server.name}</h2>
-            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+            <button
+              type="button"
+              phx-click="close_modal"
+              class="text-xs text-[var(--color-text-subtle)] cursor-pointer"
+            >
               Close
             </button>
           </div>
@@ -708,7 +787,11 @@
           >
             <.input field={@report_form[:reason]} type="textarea" label="Reason" required />
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+              <button
+                type="button"
+                phx-click="close_modal"
+                class="red-btn-secondary px-4 py-2 text-xs cursor-pointer"
+              >
                 Cancel
               </button>
               <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
@@ -720,10 +803,8 @@
       </div>
     <% end %>
 
-    <DesignSystem.mobile_bottom_nav
-      active_tab={
-        if(@current_view_type in [:chat, :dms_home, :general_chat], do: :messages, else: :home)
-      }
-    />
+    <DesignSystem.mobile_bottom_nav active_tab={
+      if(@current_view_type in [:chat, :dms_home, :general_chat], do: :messages, else: :home)
+    } />
   </div>
 </Layouts.app>

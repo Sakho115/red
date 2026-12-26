@@ -12,7 +12,9 @@ defmodule Red.Repo.Migrations.ExpandCommunitiesAndMessaging do
     alter table(:channels) do
       add_if_not_exists :dm_kind, :string
       add_if_not_exists :request_status, :string, default: "accepted", null: false
-      add_if_not_exists :initiator_id, references(:users, on_delete: :nilify_all, type: :binary_id)
+
+      add_if_not_exists :initiator_id,
+                        references(:users, on_delete: :nilify_all, type: :binary_id)
     end
 
     alter table(:channel_members) do

@@ -32,7 +32,12 @@ defmodule RedWeb.ChannelLive.Chat do
       channel = Repo.preload(channel, [:members, :server])
       raw_messages = Messaging.list_messages_by_channel(channel.id, limit: 60)
       messages = annotate_messages(raw_messages)
-      oldest_id = case raw_messages do [first | _] -> first.id; [] -> nil end
+
+      oldest_id =
+        case raw_messages do
+          [first | _] -> first.id
+          [] -> nil
+        end
 
       online_ids =
         if connected?(socket) do
@@ -101,7 +106,9 @@ defmodule RedWeb.ChannelLive.Chat do
   def handle_event("save_edit", %{"content" => content}, socket) do
     user = socket.assigns.current_user
 
-    case Messaging.update_message_authorized(socket.assigns.editing_id, user.id, %{content: content}) do
+    case Messaging.update_message_authorized(socket.assigns.editing_id, user.id, %{
+           content: content
+         }) do
       {:ok, _} ->
         {:noreply, assign(socket, editing_id: nil, edit_form: nil)}
 
@@ -387,7 +394,8 @@ defmodule RedWeb.ChannelLive.Chat do
                attrs
              ) do
           {:ok, _} ->
-            {:noreply, assign(socket, form: to_form(%{"content" => ""}, as: :msg), replying_to: nil)}
+            {:noreply,
+             assign(socket, form: to_form(%{"content" => ""}, as: :msg), replying_to: nil)}
 
           {:error, :unauthorized} ->
             {:noreply,
@@ -438,7 +446,8 @@ defmodule RedWeb.ChannelLive.Chat do
           Date.diff(DateTime.to_date(msg.inserted_at), DateTime.to_date(last_msg.inserted_at)) !=
             0
 
-      {msg |> Map.put(:continuous?, continuous? && !new_day?) |> Map.put(:new_day?, new_day?), msg}
+      {msg |> Map.put(:continuous?, continuous? && !new_day?) |> Map.put(:new_day?, new_day?),
+       msg}
     end)
     |> elem(0)
   end
@@ -501,7 +510,12 @@ defmodule RedWeb.ChannelLive.Chat do
         <header class="h-14 shrink-0 flex items-center justify-between gap-3 px-4 bg-[var(--color-surface)] border-b border-[var(--color-border)]">
           <div class="flex items-center gap-2 min-w-0">
             <.icon
-              name={if(@active_channel.type == :dm, do: "hero-chat-bubble-left-right", else: "hero-hashtag")}
+              name={
+                if(@active_channel.type == :dm,
+                  do: "hero-chat-bubble-left-right",
+                  else: "hero-hashtag"
+                )
+              }
               class="w-5 h-5 text-[var(--color-text-subtle)] shrink-0"
             />
             <h2 class="font-semibold text-sm sm:text-base truncate">
@@ -658,7 +672,10 @@ defmodule RedWeb.ChannelLive.Chat do
                       {display_sender(message.user)}
                     </span>
                     <span class="text-[11px] text-[var(--color-text-subtle)]">
-                      @{message.user.username} · {format_date(message.inserted_at)} {Calendar.strftime(message.inserted_at, "%H:%M")}
+                      @{message.user.username} · {format_date(message.inserted_at)} {Calendar.strftime(
+                        message.inserted_at,
+                        "%H:%M"
+                      )}
                     </span>
                     <%= if message.edited_at do %>
                       <span class="text-[10px] text-[var(--color-text-subtle)]">(edited)</span>
@@ -670,7 +687,12 @@ defmodule RedWeb.ChannelLive.Chat do
                 <% end %>
 
                 <%= if @editing_id == to_string(message.id) do %>
-                  <.form for={@edit_form} id="edit-message-form" phx-submit="save_edit" class="mt-1 flex gap-2">
+                  <.form
+                    for={@edit_form}
+                    id="edit-message-form"
+                    phx-submit="save_edit"
+                    class="mt-1 flex gap-2"
+                  >
                     <input
                       type="text"
                       name="content"
@@ -797,7 +819,11 @@ defmodule RedWeb.ChannelLive.Chat do
               <span class="truncate text-[var(--color-text-muted)]">
                 Replying to @{@replying_to.user.username}: {@replying_to.content}
               </span>
-              <button type="button" phx-click="cancel_reply" class="text-[var(--color-text-subtle)] cursor-pointer">
+              <button
+                type="button"
+                phx-click="cancel_reply"
+                class="text-[var(--color-text-subtle)] cursor-pointer"
+              >
                 Cancel
               </button>
             </div>
@@ -867,8 +893,10 @@ defmodule RedWeb.ChannelLive.Chat do
             class={[
               "px-2 py-0.5 rounded-full flex items-center gap-1 text-xs border cursor-pointer transition-colors",
               if(user_reacted,
-                do: "bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]",
-                else: "bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)]"
+                do:
+                  "bg-[var(--color-primary-soft)] border-[var(--color-primary)] text-[var(--color-primary)]",
+                else:
+                  "bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)]"
               )
             ]}
           >

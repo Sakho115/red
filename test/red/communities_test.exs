@@ -51,7 +51,9 @@ defmodule Red.CommunitiesTest do
 
       refute Communities.can_view_server?(private_srv, stranger.id)
       assert {:error, :private_community} = Communities.join_server(private_srv.id, stranger.id)
-      assert {:error, :unauthorized} = Communities.create_invite_authorized(private_srv.id, stranger.id)
+
+      assert {:error, :unauthorized} =
+               Communities.create_invite_authorized(private_srv.id, stranger.id)
 
       {:ok, invite} = Communities.create_invite_authorized(private_srv.id, owner.id)
       assert {:ok, {:ok, joined}} = Communities.use_invite(invite.code, stranger.id)
@@ -66,7 +68,9 @@ defmodule Red.CommunitiesTest do
 
       assert Communities.can_view_server?(restricted, applicant.id)
       assert {:error, :approval_required} = Communities.join_server(restricted.id, applicant.id)
-      assert {:ok, req} = Communities.request_membership(restricted.id, applicant.id, "Please add me")
+
+      assert {:ok, req} =
+               Communities.request_membership(restricted.id, applicant.id, "Please add me")
 
       assert {:error, :unauthorized} =
                Communities.review_membership_request(req.id, stranger.id, "approved")

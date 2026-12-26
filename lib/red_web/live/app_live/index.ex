@@ -156,7 +156,13 @@ defmodule RedWeb.AppLive.Index do
       Enum.map(dms, fn ch ->
         unread = Communities.unread_count_for_channel(ch.id, user_id)
         pending_for_me? = ch.request_status == "pending" and ch.initiator_id != user_id
-        %{channel: ch, unread: unread, pending_for_me?: pending_for_me?, label: dm_label(ch, user_id)}
+
+        %{
+          channel: ch,
+          unread: unread,
+          pending_for_me?: pending_for_me?,
+          label: dm_label(ch, user_id)
+        }
       end)
 
     socket
@@ -182,7 +188,9 @@ defmodule RedWeb.AppLive.Index do
       members = Communities.list_server_members(server.id)
       current_member = Enum.find(members, &(&1.user_id == user.id))
       can_moderate? = Communities.can_moderate_server?(user.id, server.id)
-      requests = if can_moderate?, do: Communities.list_membership_requests(server.id, user.id), else: []
+
+      requests =
+        if can_moderate?, do: Communities.list_membership_requests(server.id, user.id), else: []
 
       socket
       |> assign(:page_title, server.name)
@@ -325,7 +333,8 @@ defmodule RedWeb.AppLive.Index do
          |> put_flash(:info, "Joined #{server.name}.")}
 
       {:error, :approval_required} ->
-        {:noreply, put_flash(socket, :info, "Submit a membership request to join this community.")}
+        {:noreply,
+         put_flash(socket, :info, "Submit a membership request to join this community.")}
 
       _ ->
         {:noreply, put_flash(socket, :error, "Unable to join this community.")}
@@ -405,7 +414,12 @@ defmodule RedWeb.AppLive.Index do
          |> push_navigate(to: ~p"/explore")}
 
       {:error, :owner_cannot_leave} ->
-        {:noreply, put_flash(socket, :error, "Community owners cannot leave without transferring ownership.")}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "Community owners cannot leave without transferring ownership."
+         )}
 
       _ ->
         {:noreply, socket}
@@ -453,7 +467,11 @@ defmodule RedWeb.AppLive.Index do
     end
   end
 
-  def handle_event("create_group_dm", %{"group_dm" => %{"name" => name, "usernames" => raw}}, socket) do
+  def handle_event(
+        "create_group_dm",
+        %{"group_dm" => %{"name" => name, "usernames" => raw}},
+        socket
+      ) do
     user = socket.assigns.current_user
 
     target_ids =
