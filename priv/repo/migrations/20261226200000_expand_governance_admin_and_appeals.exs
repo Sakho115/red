@@ -69,7 +69,6 @@ defmodule Red.Repo.Migrations.ExpandGovernanceAdminAndAppeals do
     create_if_not_exists index(:files, [:uploader_id])
     create_if_not_exists index(:files, [:project_id])
     create_if_not_exists index(:file_versions, [:file_id, :version_number])
-    create_if_not_exists index(:wallets, [:user_id])
     create_if_not_exists index(:user_tokens, [:user_id, :type])
     create_if_not_exists index(:activities, [:project_id, :inserted_at])
     create_if_not_exists index(:content_reports, [:status, :inserted_at])
