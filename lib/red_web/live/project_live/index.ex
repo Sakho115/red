@@ -1016,6 +1016,22 @@ defmodule RedWeb.ProjectLive.Index do
                             Send Invitation
                           </button>
                         </.form>
+                        <%= if Enum.any?(@invitations, &(&1.status == "pending")) do %>
+                          <div
+                            id="pending-invitations-list"
+                            class="space-y-1.5 pt-2 border-t border-[var(--color-border)]"
+                          >
+                            <h4 class="text-xs font-semibold text-[var(--color-text-muted)]">
+                              Pending invitations
+                            </h4>
+                            <%= for inv <- Enum.filter(@invitations, &(&1.status == "pending")) do %>
+                              <div class="text-xs flex justify-between text-[var(--color-text-muted)]">
+                                <span>Contributor invited: @{inv.invitee.username}</span>
+                                <span>{inv.role}</span>
+                              </div>
+                            <% end %>
+                          </div>
+                        <% end %>
                       <% end %>
                     </section>
 

@@ -5,7 +5,7 @@ defmodule Red.Social.ContentReport do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @target_types ~w(post user message project community file comment)
+  @target_types ~w(post user message project community file comment thread listing)
   @statuses ~w(open reviewing resolved dismissed)
 
   @primary_key {:id, Ecto.ULID, autogenerate: true}

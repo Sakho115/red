@@ -13,7 +13,7 @@ defmodule Red.Social.Thread do
     field :code_snippet, :string
     field :code_language, :string
     field :upvotes_count, :integer, default: 0
-    field :accepted_comment_id, :binary_id
+    field :accepted_comment_id, Ecto.ULID
     belongs_to :author, Red.Accounts.User
     belongs_to :project, Red.Projects.Project
     belongs_to :server, Red.Communities.Server

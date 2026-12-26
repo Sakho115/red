@@ -209,7 +209,7 @@ defmodule RedWeb.MarketplaceLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <Layouts.app flash={@flash}>
       <div class="flex min-h-screen bg-[var(--color-bg)]">
         <RedWeb.Sidebar.render current_user={@current_user} active_tab={:marketplace} />
 
