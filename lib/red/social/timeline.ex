@@ -389,8 +389,7 @@ defmodule Red.Social.Timeline do
         order_by: [
           desc:
             fragment(
-              "ts_rank(to_tsvector('english', coalesce(body, '')), " <>
-                "websearch_to_tsquery('english', ?))",
+              "ts_rank(to_tsvector('english', coalesce(body, '')), websearch_to_tsquery('english', ?))",
               ^trimmed
             )
         ],
