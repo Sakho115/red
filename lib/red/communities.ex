@@ -792,7 +792,7 @@ defmodule Red.Communities do
   end
 
   defp broadcast_to_targets(%Channel{} = channel, event) do
-    if channel.server_id and Process.whereis(Red.PubSub) do
+    if is_binary(channel.server_id) and not is_nil(Process.whereis(Red.PubSub)) do
       Phoenix.PubSub.broadcast(
         Red.PubSub,
         "server:#{channel.server_id}",
