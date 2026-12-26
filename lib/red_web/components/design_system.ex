@@ -642,7 +642,7 @@ defmodule RedWeb.DesignSystem do
     ~H"""
     <div class="red-surface rounded-xl p-5 flex flex-col gap-3 hover:border-[var(--color-border-strong)] transition-colors">
       <div class="flex items-center gap-3">
-        <.avatar name={@server.name} size="md" />
+        <.avatar src={Map.get(@server, :avatar_url)} name={@server.name} size="md" />
         <div class="min-w-0 flex-1">
           <.link
             navigate={~p"/s/#{@server.id}"}
@@ -651,7 +651,7 @@ defmodule RedWeb.DesignSystem do
             {@server.name}
           </.link>
           <span class="text-xs text-[var(--color-text-subtle)] capitalize">
-            {@server.visibility} community
+            {@server.visibility} · {Map.get(@server, :category, "engineering")}
           </span>
         </div>
       </div>
@@ -660,20 +660,30 @@ defmodule RedWeb.DesignSystem do
         {@server.description || "A collaborative community on Project Red."}
       </p>
 
-      <div class="mt-auto pt-2 flex items-center justify-between">
-        <%= if @joined do %>
-          <.link navigate={~p"/s/#{@server.id}"} class="red-btn-secondary px-3 py-1.5 text-xs">
-            Open community
-          </.link>
-        <% else %>
-          <button
-            type="button"
-            phx-click="join_server"
-            phx-value-id={@server.id}
-            class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer"
-          >
-            Join community
-          </button>
+      <div class="mt-auto pt-2 flex items-center justify-between gap-2">
+        <%= cond do %>
+          <% @joined -> %>
+            <.link navigate={~p"/s/#{@server.id}"} class="red-btn-secondary px-3 py-1.5 text-xs">
+              Open community
+            </.link>
+          <% @server.visibility == "restricted" -> %>
+            <button
+              type="button"
+              phx-click="request_membership"
+              phx-value-id={@server.id}
+              class="red-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+            >
+              Request to join
+            </button>
+          <% true -> %>
+            <button
+              type="button"
+              phx-click="join_server"
+              phx-value-id={@server.id}
+              class="red-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+            >
+              Join community
+            </button>
         <% end %>
       </div>
     </div>

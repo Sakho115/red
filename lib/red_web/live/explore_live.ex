@@ -46,8 +46,21 @@ defmodule RedWeb.ExploreLive do
          |> assign(:joined_ids, MapSet.put(socket.assigns.joined_ids, server_id))
          |> put_flash(:info, "Joined community.")}
 
+      {:error, :approval_required} ->
+        {:noreply, put_flash(socket, :info, "This community requires moderator approval.")}
+
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not join community.")}
+    end
+  end
+
+  def handle_event("request_membership", %{"id" => server_id}, socket) do
+    case Communities.request_membership(server_id, socket.assigns.current_user.id) do
+      {:ok, _} ->
+        {:noreply, put_flash(socket, :info, "Membership request sent to community moderators.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Could not submit membership request.")}
     end
   end
 
@@ -69,6 +82,13 @@ defmodule RedWeb.ExploreLive do
             subtitle="Discover public communities, open developer projects, and builders to follow."
           >
             <:actions>
+              <.link
+                navigate={~p"/dms?new=community"}
+                class="red-btn-primary px-3.5 py-2 text-sm inline-flex items-center gap-1.5"
+              >
+                <.icon name="hero-plus" class="w-4 h-4" />
+                <span>Create community</span>
+              </.link>
               <.link
                 navigate={~p"/search"}
                 class="red-btn-secondary px-3.5 py-2 text-sm inline-flex items-center gap-1.5"

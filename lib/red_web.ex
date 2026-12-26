@@ -70,8 +70,6 @@ defmodule RedWeb do
 
       import Phoenix.HTML
       import RedWeb.CoreComponents
-      import RedWeb.ServerComponents
-      import RedWeb.MemberComponents
       import RedWeb.SkeletonComponents
       import RedWeb.AuthzHelpers
       import RedWeb.UI.Badge

@@ -1,112 +1,729 @@
 <Layouts.app flash={@flash}>
-  <div class="flex h-screen w-screen overflow-hidden bg-[var(--color-bg)] font-sans antialiased text-[15px]">
+  <div class="flex min-h-screen w-full bg-[var(--color-bg)] text-[var(--color-text)] pb-16 md:pb-0">
     <RedWeb.Sidebar.render
       current_user={@current_user}
+      unread_count={@unread_count}
       active_tab={
         cond do
           @current_view_type in [:home, :server_home] -> :home
           @current_view_type == :threads -> :threads
           @current_view_type == :projects -> :projects
-          @current_view_type in [:chat, :general_chat, :dms_home] -> :messages
-          true -> :home
+          true -> :messages
         end
       }
     />
 
-    <main class="flex-1 flex flex-col min-w-0 bg-[var(--color-bg)] relative overflow-hidden z-10">
-      <div class="flex-1 flex flex-col min-h-0 relative">
-        <div class="flex-1 min-h-0 relative overflow-y-auto pb-16 md:pb-0">
-          <%= case @current_view_type do %>
-            <% :home -> %>
-              <div class="p-8 text-center">
-                <.link navigate={~p"/"} class="red-btn-primary px-5 py-2.5 text-sm">
-                  Go to Home Feed
+    <%!-- Community Channel Sidebar when browsing /s/:server_id --%>
+    <%= if @active_server && not @server_forbidden? do %>
+      <aside
+        id="community-channel-sidebar"
+        aria-label="Community channels"
+        class="hidden md:flex w-64 shrink-0 flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)]"
+      >
+        <div class="px-4 py-3 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <.link navigate={~p"/s/#{@active_server.id}"} class="font-bold text-sm truncate block hover:underline">
+              {@active_server.name}
+            </.link>
+            <span class="text-[11px] text-[var(--color-text-subtle)] capitalize">
+              {@active_server.visibility} · {@active_server.category}
+            </span>
+          </div>
+          <%= if @can_moderate? do %>
+            <button
+              type="button"
+              id="open-server-settings-btn"
+              phx-click="open_modal"
+              phx-value-modal="server_settings"
+              title="Community settings"
+              class="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-alt)] cursor-pointer"
+            >
+              <.icon name="hero-cog-6-tooth" class="w-4 h-4" />
+            </button>
+          <% end %>
+        </div>
+
+        <div class="px-3 py-2 flex flex-wrap gap-1.5 border-b border-[var(--color-border)]">
+          <%= if @can_moderate? do %>
+            <button
+              type="button"
+              id="open-create-channel-btn"
+              phx-click="open_modal"
+              phx-value-modal="create_channel"
+              class="red-btn-secondary px-2.5 py-1 text-xs cursor-pointer"
+            >
+              + Channel
+            </button>
+          <% end %>
+          <%= if @current_member do %>
+            <button
+              type="button"
+              id="open-invite-btn"
+              phx-click="open_modal"
+              phx-value-modal="invite"
+              class="red-btn-secondary px-2.5 py-1 text-xs cursor-pointer"
+            >
+              Invite
+            </button>
+          <% end %>
+          <button
+            type="button"
+            id="open-report-community-btn"
+            phx-click="open_modal"
+            phx-value-modal="report_community"
+            class="text-xs text-[var(--color-text-subtle)] hover:text-[var(--color-danger)] px-1.5 py-1 cursor-pointer ml-auto"
+          >
+            Report
+          </button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto px-2 py-3 space-y-4">
+          <%= for category <- @categories do %>
+            <div class="space-y-1">
+              <p class="px-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-subtle)]">
+                {if(Map.get(category, :emoji), do: "#{category.emoji} ", else: "")}{category.name}
+              </p>
+              <%= for channel <- category.channels do %>
+                <.link
+                  navigate={~p"/s/#{@active_server.id}/c/#{channel.id}"}
+                  class={[
+                    "flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm transition-colors",
+                    if(to_string(@active_channel_id) == to_string(channel.id),
+                      do: "bg-[var(--color-primary-soft)] text-[var(--color-primary)] font-medium",
+                      else: "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-text)]"
+                    )
+                  ]}
+                >
+                  <.icon
+                    name={
+                      case channel.type do
+                        :announcement -> "hero-megaphone"
+                        :project -> "hero-folder"
+                        :threads -> "hero-chat-bubble-bottom-center-text"
+                        :forum -> "hero-queue-list"
+                        :files -> "hero-document"
+                        _ -> "hero-hashtag"
+                      end
+                    }
+                    class="w-4 h-4 shrink-0"
+                  />
+                  <span class="truncate">{channel.name}</span>
+                </.link>
+              <% end %>
+            </div>
+          <% end %>
+        </nav>
+      </aside>
+    <% end %>
+
+    <main class="flex-1 flex flex-col min-w-0 relative overflow-hidden">
+      <div class="flex-1 min-h-0 flex flex-col overflow-y-auto">
+        <%= cond do %>
+          <% @server_forbidden? -> %>
+            <div class="max-w-lg mx-auto my-16 px-4">
+              <div id="private-community-gate" class="red-surface rounded-2xl p-8 text-center space-y-3">
+                <.icon name="hero-lock-closed" class="w-8 h-8 mx-auto text-[var(--color-text-subtle)]" />
+                <h1 class="text-lg font-bold">Private Community</h1>
+                <p class="text-sm text-[var(--color-text-muted)]">
+                  This community is invite-only. Ask a community member for an invite link to join.
+                </p>
+                <.link navigate={~p"/explore"} class="inline-block red-btn-primary px-4 py-2 text-xs">
+                  Browse public communities
                 </.link>
               </div>
-            <% :server_home -> %>
-              <div class="flex-1 flex flex-col items-center justify-center p-12 text-center h-full space-y-3">
-                <h2 class="text-2xl font-bold tracking-tight text-[var(--color-text)]">
-                  Welcome to {(@active_server && @active_server.name) || "Community"}
-                </h2>
-                <p class="text-sm text-[var(--color-text-muted)]">
-                  {(@active_server && @active_server.description) ||
-                    "Select a channel to start collaborating."}
-                </p>
+            </div>
+
+          <% @current_view_type == :server_home && @active_server -> %>
+            <div class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+              <div class="red-surface rounded-2xl p-6 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                      <h1 class="text-2xl font-bold">{@active_server.name}</h1>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs bg-[var(--color-surface-alt)] border border-[var(--color-border)] capitalize">
+                        {@active_server.visibility}
+                      </span>
+                    </div>
+                    <p class="text-sm text-[var(--color-text-muted)]">
+                      {@active_server.description || "Collaborative developer community on Project Red."}
+                    </p>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2">
+                    <%= cond do %>
+                      <% is_nil(@current_member) && @active_server.visibility == "restricted" -> %>
+                        <button
+                          type="button"
+                          id="request-join-community-btn"
+                          phx-click="request_current_server"
+                          class="red-btn-primary px-4 py-2 text-xs cursor-pointer"
+                        >
+                          Request membership
+                        </button>
+                      <% is_nil(@current_member) -> %>
+                        <button
+                          type="button"
+                          id="join-community-btn"
+                          phx-click="join_current_server"
+                          class="red-btn-primary px-4 py-2 text-xs cursor-pointer"
+                        >
+                          Join community
+                        </button>
+                      <% @current_member.role != "owner" -> %>
+                        <button
+                          type="button"
+                          id="leave-community-btn"
+                          phx-click="leave_current_server"
+                          class="red-btn-secondary px-3.5 py-2 text-xs text-[var(--color-danger)] cursor-pointer"
+                        >
+                          Leave community
+                        </button>
+                      <% true -> %>
+                        <span class="text-xs font-medium text-[var(--color-text-subtle)] px-2 py-1">
+                          Community Owner
+                        </span>
+                    <% end %>
+                  </div>
+                </div>
+
+                <%= if @active_server.rules && @active_server.rules != "" do %>
+                  <div class="p-4 rounded-xl bg-[var(--color-surface-alt)] border border-[var(--color-border)] text-xs space-y-1">
+                    <p class="font-semibold text-[var(--color-text)]">Community Rules</p>
+                    <p class="text-[var(--color-text-muted)] whitespace-pre-wrap">
+                      {@active_server.rules}
+                    </p>
+                  </div>
+                <% end %>
+
+                <div class="md:hidden space-y-2 pt-2">
+                  <p class="text-xs font-semibold text-[var(--color-text-subtle)] uppercase">Channels</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    <%= for cat <- @categories, ch <- cat.channels do %>
+                      <.link
+                        navigate={~p"/s/#{@active_server.id}/c/#{ch.id}"}
+                        class="px-3 py-1.5 rounded-lg text-xs bg-[var(--color-surface-alt)] border border-[var(--color-border)]"
+                      >
+                        #{ch.name}
+                      </.link>
+                    <% end %>
+                  </div>
+                </div>
               </div>
-            <% :dms_home -> %>
-              <div class="max-w-3xl mx-auto p-6 space-y-4">
-                <h1 class="text-xl font-bold">Direct Messages</h1>
-                <%= if (@dms || []) == [] do %>
+
+              <%= if @can_moderate? && @membership_requests != [] do %>
+                <section id="membership-requests-panel" class="red-surface rounded-2xl p-5 space-y-3">
+                  <h2 class="text-sm font-semibold">
+                    Pending Membership Requests ({length(@membership_requests)})
+                  </h2>
+                  <div class="space-y-2">
+                    <%= for req <- @membership_requests do %>
+                      <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[var(--color-surface-alt)] border border-[var(--color-border)] text-xs">
+                        <div>
+                          <p class="font-semibold">
+                            {req.user.display_name || req.user.username} (@{req.user.username})
+                          </p>
+                          <%= if req.message do %>
+                            <p class="text-[var(--color-text-muted)] mt-0.5">{req.message}</p>
+                          <% end %>
+                        </div>
+                        <div class="flex gap-2">
+                          <button
+                            type="button"
+                            phx-click="review_request"
+                            phx-value-id={req.id}
+                            phx-value-decision="approved"
+                            class="red-btn-primary px-3 py-1 text-xs cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            phx-click="review_request"
+                            phx-value-id={req.id}
+                            phx-value-decision="rejected"
+                            class="red-btn-secondary px-3 py-1 text-xs cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    <% end %>
+                  </div>
+                </section>
+              <% end %>
+
+              <section class="red-surface rounded-2xl p-5 space-y-3">
+                <h2 class="text-sm font-semibold">Members ({length(@members)})</h2>
+                <div class="divide-y divide-[var(--color-border)] text-sm">
+                  <%= for m <- @members do %>
+                    <div class="py-2.5 flex flex-wrap items-center justify-between gap-3">
+                      <.link navigate={~p"/u/#{m.user.username}"} class="hover:underline font-medium">
+                        {m.user.display_name || m.user.username}
+                        <span class="text-xs text-[var(--color-text-subtle)] ml-1">
+                          @{m.user.username}
+                        </span>
+                      </.link>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] bg-[var(--color-surface-alt)] border border-[var(--color-border)] capitalize">
+                          {m.role}
+                        </span>
+                        <%= if @can_moderate? && m.role != "owner" && m.user_id != @current_user.id do %>
+                          <button
+                            type="button"
+                            phx-click="change_member_role"
+                            phx-value-user-id={m.user_id}
+                            phx-value-role={if(m.role == "moderator", do: "member", else: "moderator")}
+                            class="text-xs text-[var(--color-primary)] hover:underline cursor-pointer"
+                          >
+                            {if(m.role == "moderator", do: "Demote", else: "Make moderator")}
+                          </button>
+                          <button
+                            type="button"
+                            phx-click="remove_member"
+                            phx-value-user-id={m.user_id}
+                            class="text-xs text-[var(--color-danger)] hover:underline cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% end %>
+                </div>
+              </section>
+            </div>
+
+          <% @current_view_type == :dms_home -> %>
+            <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 class="text-2xl font-bold">Messages & Communities</h1>
                   <p class="text-sm text-[var(--color-text-muted)]">
-                    No direct messages yet. Visit a member's profile and click Message to start a conversation.
+                    Direct conversations, group chats, message requests, and your developer communities.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="open-create-community-btn"
+                  phx-click="open_modal"
+                  phx-value-modal="create_server"
+                  class="red-btn-primary px-4 py-2 text-sm cursor-pointer"
+                >
+                  New community
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <.form
+                  for={@dm_start_form}
+                  id="start-dm-form"
+                  phx-submit="start_dm"
+                  class="red-surface rounded-xl p-5 space-y-3"
+                >
+                  <h2 class="text-sm font-semibold">Start Direct Message</h2>
+                  <div class="flex gap-2">
+                    <div class="flex-1">
+                      <.input
+                        field={@dm_start_form[:username]}
+                        type="text"
+                        placeholder="Enter username (e.g. ada_lovelace)"
+                        required
+                      />
+                    </div>
+                    <button type="submit" class="red-btn-primary px-4 py-2 text-xs self-end cursor-pointer">
+                      Message
+                    </button>
+                  </div>
+                </.form>
+
+                <.form
+                  for={@group_dm_form}
+                  id="create-group-dm-form"
+                  phx-submit="create_group_dm"
+                  class="red-surface rounded-xl p-5 space-y-3"
+                >
+                  <h2 class="text-sm font-semibold">Create Group Chat</h2>
+                  <.input
+                    field={@group_dm_form[:name]}
+                    type="text"
+                    placeholder="Group name (e.g. Release Team)"
+                    required
+                  />
+                  <div class="flex gap-2">
+                    <div class="flex-1">
+                      <.input
+                        field={@group_dm_form[:usernames]}
+                        type="text"
+                        placeholder="Usernames separated by commas"
+                        required
+                      />
+                    </div>
+                    <button type="submit" class="red-btn-secondary px-4 py-2 text-xs self-end cursor-pointer">
+                      Create group
+                    </button>
+                  </div>
+                </.form>
+              </div>
+
+              <% pending_requests = Enum.filter(@dm_entries, & &1.pending_for_me?) %>
+              <%= if pending_requests != [] do %>
+                <section id="dm-requests-section" class="red-surface rounded-xl p-5 space-y-3">
+                  <h2 class="text-sm font-semibold">Message Requests ({length(pending_requests)})</h2>
+                  <div class="space-y-2">
+                    <%= for req <- pending_requests do %>
+                      <div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)]">
+                        <.link navigate={~p"/dms/#{req.channel.id}"} class="text-sm font-medium hover:underline">
+                          {req.label}
+                        </.link>
+                        <div class="flex gap-2">
+                          <button
+                            type="button"
+                            phx-click="accept_dm"
+                            phx-value-id={req.channel.id}
+                            class="red-btn-primary px-3 py-1 text-xs cursor-pointer"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            phx-click="decline_dm"
+                            phx-value-id={req.channel.id}
+                            class="red-btn-secondary px-3 py-1 text-xs cursor-pointer"
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </div>
+                    <% end %>
+                  </div>
+                </section>
+              <% end %>
+
+              <section class="red-surface rounded-xl p-5 space-y-3">
+                <h2 class="text-sm font-semibold">Conversations</h2>
+                <%= if @dm_entries == [] do %>
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    No conversations yet. Start a direct message or group chat above.
                   </p>
                 <% else %>
-                  <div class="space-y-2">
-                    <%= for dm <- @dms do %>
+                  <div id="conversations-list" class="space-y-2">
+                    <%= for entry <- @dm_entries do %>
                       <.link
-                        navigate={~p"/dms/#{dm.id}"}
-                        class="block red-surface rounded-xl p-4 hover:border-[var(--color-border-strong)]"
+                        navigate={~p"/dms/#{entry.channel.id}"}
+                        class="flex items-center justify-between p-3 rounded-lg bg-[var(--color-surface-alt)] border border-[var(--color-border)] hover:border-[var(--color-primary)] transition-colors"
                       >
-                        <p class="text-sm font-semibold">{dm.name || "Direct message"}</p>
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <.icon
+                            name={if(entry.channel.dm_kind == "group", do: "hero-users", else: "hero-user")}
+                            class="w-4 h-4 text-[var(--color-text-subtle)] shrink-0"
+                          />
+                          <span class="text-sm font-medium truncate">{entry.label}</span>
+                          <%= if entry.channel.dm_kind == "group" do %>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-subtle)]">
+                              Group
+                            </span>
+                          <% end %>
+                        </div>
+                        <%= if entry.unread > 0 do %>
+                          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[var(--color-primary)] text-white">
+                            {entry.unread} unread
+                          </span>
+                        <% end %>
                       </.link>
                     <% end %>
                   </div>
                 <% end %>
-              </div>
-            <% type when type in [:chat, :general_chat] -> %>
-              {live_render(@socket, RedWeb.ChannelLive.Chat,
-                id: "chat-#{(@active_channel && @active_channel.id) || @active_dm_id || "dm"}",
-                session: %{
-                  "channel_id" => (@active_channel && @active_channel.id) || @active_dm_id,
-                  "current_user_id" => @current_user.id
-                }
-              )}
-            <% :threads -> %>
-              {live_render(@socket, RedWeb.ThreadLive.Index,
-                id: "threads-app",
-                session: %{
-                  "current_user_id" => @current_user.id,
-                  "nested_action" => @nested_action,
-                  "nested_params" => @nested_params
-                }
-              )}
-            <% :projects -> %>
-              {live_render(@socket, RedWeb.ProjectLive.Index,
-                id: "projects-app",
-                session: %{
-                  "current_user_id" => @current_user.id,
-                  "nested_action" => @nested_action,
-                  "nested_params" => @nested_params
-                }
-              )}
-            <% _ -> %>
-              <div class="p-8 text-sm text-[var(--color-text-muted)]">
-                Unknown view: {@current_view_type}
-              </div>
-          <% end %>
-        </div>
+              </section>
+
+              <section class="red-surface rounded-xl p-5 space-y-3">
+                <h2 class="text-sm font-semibold">Your Communities ({length(@servers)})</h2>
+                <%= if @servers == [] do %>
+                  <p class="text-xs text-[var(--color-text-muted)]">
+                    You haven't joined any communities yet. Explore public communities or create one above.
+                  </p>
+                <% else %>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <%= for srv <- @servers do %>
+                      <.link
+                        navigate={~p"/s/#{srv.id}"}
+                        class="p-3 rounded-xl bg-[var(--color-surface-alt)] border border-[var(--color-border)] hover:border-[var(--color-primary)] transition-colors block"
+                      >
+                        <p class="text-sm font-semibold">{srv.name}</p>
+                        <p class="text-xs text-[var(--color-text-subtle)] capitalize">
+                          {srv.visibility} · {Map.get(srv, :category, "engineering")}
+                        </p>
+                      </.link>
+                    <% end %>
+                  </div>
+                <% end %>
+              </section>
+            </div>
+
+          <% @current_view_type == :threads -> %>
+            {live_render(@socket, RedWeb.ThreadLive.Index,
+              id: "threads-app",
+              session: %{
+                "current_user_id" => @current_user.id,
+                "nested_action" => @nested_action,
+                "nested_params" => @nested_params
+              }
+            )}
+
+          <% @current_view_type == :projects -> %>
+            {live_render(@socket, RedWeb.ProjectLive.Index,
+              id: "projects-app",
+              session: %{
+                "current_user_id" => @current_user.id,
+                "nested_action" => @nested_action,
+                "nested_params" => @nested_params
+              }
+            )}
+
+          <% @current_view_type == :project && @active_channel -> %>
+            {live_render(@socket, RedWeb.ChannelLive.Project,
+              id: "project-ch-#{@active_channel.id}",
+              session: %{
+                "channel_id" => @active_channel.id,
+                "current_user_id" => @current_user.id
+              }
+            )}
+
+          <% @current_view_type in [:chat, :general_chat, :announcement, :posts, :forum, :files, :hackathons, :listings] -> %>
+            {live_render(@socket, RedWeb.ChannelLive.Chat,
+              id: "chat-#{(@active_channel && @active_channel.id) || @active_dm_id}",
+              session: %{
+                "channel_id" => (@active_channel && @active_channel.id) || @active_dm_id,
+                "current_user_id" => @current_user.id
+              }
+            )}
+
+          <% true -> %>
+            <div class="p-8 text-center">
+              <.link navigate={~p"/"} class="red-btn-primary px-5 py-2.5 text-sm">
+                Return to Home Feed
+              </.link>
+            </div>
+        <% end %>
       </div>
     </main>
 
-    <RedWeb.ChatDrawer.render
-      is_open={assigns[:chat_context_open?] || false}
-      context_type={assigns[:chat_context_type] || "thread"}
-      context_id={assigns[:chat_context_id] || ""}
-      current_user={@current_user}
+    <%!-- Real Community & Channel Modals --%>
+    <%= if @active_modal == :create_server do %>
+      <div
+        id="create-server-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Create Community</h2>
+            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+              Close
+            </button>
+          </div>
+          <.form
+            for={@create_server_form}
+            id="create-community-form"
+            phx-submit="create_server"
+            class="space-y-3"
+          >
+            <.input field={@create_server_form[:name]} type="text" label="Community Name" required />
+            <.input field={@create_server_form[:category]} type="text" label="Category" />
+            <.input
+              field={@create_server_form[:visibility]}
+              type="select"
+              label="Visibility"
+              options={[
+                {"Public (anyone can join)", "public"},
+                {"Restricted (approval required)", "restricted"},
+                {"Private (invite-only)", "private"}
+              ]}
+            />
+            <.input field={@create_server_form[:description]} type="textarea" label="Description" />
+            <.input field={@create_server_form[:rules]} type="textarea" label="Community Rules (optional)" />
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
+                Create community
+              </button>
+            </div>
+          </.form>
+        </div>
+      </div>
+    <% end %>
+
+    <%= if @active_modal == :create_channel && @active_server do %>
+      <div
+        id="create-channel-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Create Channel</h2>
+            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+              Close
+            </button>
+          </div>
+          <.form
+            for={@create_channel_form}
+            id="create-channel-form"
+            phx-submit="create_channel"
+            class="space-y-3"
+          >
+            <.input field={@create_channel_form[:name]} type="text" label="Channel Name" required />
+            <.input
+              field={@create_channel_form[:type]}
+              type="select"
+              label="Channel Type"
+              options={[
+                {"Text chat", "general_chat"},
+                {"Announcements (mod-only write)", "announcement"},
+                {"Forum / Discussions", "forum"},
+                {"Project Workspace", "project"}
+              ]}
+            />
+            <.input field={@create_channel_form[:topic]} type="text" label="Topic (optional)" />
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
+                Create channel
+              </button>
+            </div>
+          </.form>
+        </div>
+      </div>
+    <% end %>
+
+    <%= if @active_modal == :invite && @active_server do %>
+      <div
+        id="community-invite-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Invite Members to {@active_server.name}</h2>
+            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+              Close
+            </button>
+          </div>
+          <%= if @generated_invite do %>
+            <div class="p-3 rounded-xl bg-[var(--color-surface-alt)] border border-[var(--color-border)] space-y-2">
+              <p class="text-xs text-[var(--color-text-muted)]">Shareable invite path:</p>
+              <code class="block text-xs font-mono p-2 rounded bg-[var(--color-surface)] border border-[var(--color-border)]">
+                /invite/{@generated_invite.code}
+              </code>
+            </div>
+          <% else %>
+            <p class="text-xs text-[var(--color-text-muted)]">
+              Generate an invite link that lets members join even if the community is restricted or private.
+            </p>
+            <button
+              type="button"
+              id="generate-invite-btn"
+              phx-click="generate_invite"
+              class="red-btn-primary w-full py-2 text-xs cursor-pointer"
+            >
+              Generate invite link
+            </button>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <%= if @active_modal == :server_settings && @active_server do %>
+      <div
+        id="server-settings-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Community Settings</h2>
+            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+              Close
+            </button>
+          </div>
+          <.form
+            for={@server_settings_form}
+            id="community-settings-form"
+            phx-submit="save_server_settings"
+            class="space-y-3"
+          >
+            <.input field={@server_settings_form[:name]} type="text" label="Name" required />
+            <.input field={@server_settings_form[:category]} type="text" label="Category" />
+            <.input
+              field={@server_settings_form[:visibility]}
+              type="select"
+              label="Visibility"
+              options={[
+                {"Public", "public"},
+                {"Restricted (approval required)", "restricted"},
+                {"Private (invite-only)", "private"}
+              ]}
+            />
+            <.input field={@server_settings_form[:description]} type="textarea" label="Description" />
+            <.input field={@server_settings_form[:rules]} type="textarea" label="Rules" />
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
+                Save settings
+              </button>
+            </div>
+          </.form>
+        </div>
+      </div>
+    <% end %>
+
+    <%= if @active_modal == :report_community && @active_server do %>
+      <div
+        id="report-community-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div class="red-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Report {@active_server.name}</h2>
+            <button type="button" phx-click="close_modal" class="text-xs text-[var(--color-text-subtle)] cursor-pointer">
+              Close
+            </button>
+          </div>
+          <.form
+            for={@report_form}
+            id="report-community-form"
+            phx-submit="submit_community_report"
+            class="space-y-3"
+          >
+            <.input field={@report_form[:reason]} type="textarea" label="Reason" required />
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" phx-click="close_modal" class="red-btn-secondary px-4 py-2 text-xs cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" class="red-btn-primary px-4 py-2 text-xs cursor-pointer">
+                Submit report
+              </button>
+            </div>
+          </.form>
+        </div>
+      </div>
+    <% end %>
+
+    <DesignSystem.mobile_bottom_nav
+      active_tab={
+        if(@current_view_type in [:chat, :dms_home, :general_chat], do: :messages, else: :home)
+      }
     />
-
-    <%= if @open_panel do %>
-      <.dynamic_panel panel={@open_panel} />
-    <% end %>
-
-    <%= if @settings_tab do %>
-      <.settings_overlay active_tab={@settings_tab} />
-    <% end %>
-
-    <%= if @active_modal do %>
-      <.dynamic_modal active_modal={@active_modal} />
-    <% end %>
-
-    <RedWeb.DesignSystem.mobile_bottom_nav active_tab={:home} />
   </div>
 </Layouts.app>

@@ -124,5 +124,48 @@ defmodule Red.MessagingTest do
       message = message_fixture()
       assert %Ecto.Changeset{} = Messaging.change_message(message)
     end
+
+    test "enforces channel access, announcement write locks, and edit/delete authz" do
+      owner = Red.AccountsFixtures.user_fixture()
+      member = Red.AccountsFixtures.user_fixture()
+      outsider = Red.AccountsFixtures.user_fixture()
+
+      {:ok, server} =
+        Red.Communities.create_server(%{name: "Secure Org", visibility: "private"}, owner.id)
+
+      {:ok, _} = Red.Communities.create_server_member(%{server_id: server.id, user_id: member.id, role: "member"})
+      {_srv, categories} = Red.Communities.get_server_tree(server.id)
+      all_ch = Enum.flat_map(categories, & &1.channels)
+      announcements = Enum.find(all_ch, &(&1.name == "announcements"))
+      general = Enum.find(all_ch, &(&1.name == "general"))
+
+      assert {:error, :unauthorized} =
+               Messaging.create_message_authorized(general.id, outsider, %{"content" => "Sneak"})
+
+      assert {:error, :unauthorized} =
+               Messaging.create_message_authorized(announcements.id, member, %{"content" => "No mod"})
+
+      assert {:ok, mod_post} =
+               Messaging.create_message_authorized(announcements.id, owner, %{"content" => "Release 1.0"})
+
+      assert {:ok, msg} =
+               Messaging.create_message_authorized(general.id, member, %{"content" => "Hello team"})
+
+      assert {:error, :unauthorized} =
+               Messaging.update_message_authorized(msg.id, owner.id, %{content: "Tampered"})
+
+      assert {:ok, edited} =
+               Messaging.update_message_authorized(msg.id, member.id, %{content: "Updated hello"})
+
+      assert edited.edited_at
+
+      assert {:error, :unauthorized} = Messaging.delete_message_authorized(mod_post.id, member)
+      assert {:ok, _} = Messaging.toggle_pin_message(mod_post.id, owner)
+      assert [%{id: pinned_id}] = Messaging.list_pinned_messages(announcements.id)
+      assert pinned_id == mod_post.id
+
+      assert [%{id: hit_id}] = Messaging.search_channel_messages(general.id, "Updated")
+      assert hit_id == msg.id
+    end
   end
 end

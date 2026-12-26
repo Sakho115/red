@@ -72,6 +72,7 @@ defmodule RedWeb.Router do
       live "/projects/:id/edit", AppLive.Index, :projects_edit
       live "/dms", AppLive.Index, :dms
       live "/dms/:id", AppLive.Index, :dm
+      live "/invite/:code", InviteLive, :show
 
       live "/s/:server_id", AppLive.Index, :server
       live "/s/:server_id/c/:channel_id", AppLive.Index, :channel

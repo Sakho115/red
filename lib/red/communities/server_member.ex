@@ -1,6 +1,11 @@
 defmodule Red.Communities.ServerMember do
+  @moduledoc """
+  Membership and role assignment for a user in a community server.
+  """
   use Ecto.Schema
   import Ecto.Changeset
+
+  @roles ~w(owner admin moderator member guest)
 
   @primary_key {:id, Ecto.ULID, autogenerate: true}
   @foreign_key_type Ecto.ULID
@@ -14,11 +19,13 @@ defmodule Red.Communities.ServerMember do
     timestamps(type: :utc_datetime)
   end
 
+  def roles, do: @roles
+
   def changeset(member, attrs) do
     member
     |> cast(attrs, [:user_id, :server_id, :role])
     |> validate_required([:user_id, :server_id, :role])
-    |> validate_inclusion(:role, ["owner", "admin", "member", "guest"])
+    |> validate_inclusion(:role, @roles)
     |> unique_constraint([:server_id, :user_id])
   end
 end

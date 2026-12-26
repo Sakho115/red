@@ -1,4 +1,8 @@
 defmodule Red.Communities.Channel do
+  @moduledoc """
+  Schema representing community channels (chat, announcements, forums, projects)
+  as well as direct and group message channels (`type: :dm`).
+  """
   use Ecto.Schema
   import Ecto.Changeset
 
@@ -9,15 +13,27 @@ defmodule Red.Communities.Channel do
     field :topic, :string
 
     field :type, Ecto.Enum,
-      values: [:general_chat, :project, :posts, :threads, :files, :hackathons, :listings, :dm],
+      values: [
+        :general_chat,
+        :announcement,
+        :project,
+        :posts,
+        :threads,
+        :forum,
+        :files,
+        :hackathons,
+        :listings,
+        :dm
+      ],
       default: :general_chat
 
     field :position, :integer, default: 0
+    field :dm_kind, :string
+    field :request_status, :string, default: "accepted"
 
     belongs_to :server, Red.Communities.Server
     belongs_to :category, Red.Communities.Category
-
-    # Existing compatibility (if needed)
+    belongs_to :initiator, Red.Accounts.User
     belongs_to :project_resource, Red.Projects.Project, foreign_key: :project_id
 
     has_many :messages, Red.Messaging.Message
@@ -29,8 +45,20 @@ defmodule Red.Communities.Channel do
 
   def changeset(channel, attrs) do
     channel
-    |> cast(attrs, [:name, :type, :position, :server_id, :category_id, :project_id, :topic])
+    |> cast(attrs, [
+      :name,
+      :type,
+      :position,
+      :server_id,
+      :category_id,
+      :project_id,
+      :topic,
+      :dm_kind,
+      :request_status,
+      :initiator_id
+    ])
     |> validate_required([:type])
+    |> validate_inclusion(:request_status, ~w(accepted pending declined))
     |> validate_server_id_based_on_type()
   end
 
