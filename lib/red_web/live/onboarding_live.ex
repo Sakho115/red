@@ -166,6 +166,13 @@ defmodule RedWeb.OnboardingLive do
             />
           </div>
 
+          <.input
+            field={@form[:programming_languages]}
+            type="text"
+            label="Programming languages (comma-separated)"
+            placeholder="Elixir, TypeScript, Python"
+          />
+
           <div>
             <label class="block text-sm font-medium text-[var(--color-text)] mb-2">
               Pick interests

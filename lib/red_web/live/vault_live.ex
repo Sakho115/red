@@ -295,7 +295,7 @@ defmodule RedWeb.VaultLive do
 
               <%= for entry <- @uploads.vault_file.entries do %>
                 <div class="flex items-center justify-between text-xs bg-[var(--color-surface-alt)] px-3 py-1.5 rounded-lg">
-                  <span>{entry.client_name} ({entry.client_size} bytes)</span>
+                  <span>{entry.client_name} ({entry.client_size} bytes · {entry.progress}%)</span>
                   <button
                     type="button"
                     phx-click="cancel_upload"

@@ -18,7 +18,7 @@ defmodule RedWeb.AdminLiveTest do
     test "manages announcements, users, reported content removal, appeals, and Oban monitor" do
       admin = user_fixture(%{role: "admin"})
       member = user_fixture(%{username: "flagged_member", role: "member"})
-      post = post_fixture(user_id: member.id, body: "Suspicious airdrop spam link")
+      post = post_fixture(%{user_id: member.id, body: "Suspicious airdrop spam link"})
 
       {:ok, report} =
         Timeline.create_report(%{
