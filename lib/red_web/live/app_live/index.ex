@@ -9,6 +9,7 @@ defmodule RedWeb.AppLive.Index do
   alias Red.Communities
   alias Red.Communities.Server
   alias Red.Notifications
+  alias RedWeb.DesignSystem
 
   @allowed_modals %{
     "create_server" => :create_server,
