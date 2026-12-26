@@ -109,8 +109,13 @@ defmodule RedWeb.ChannelLive.Chat do
     case Messaging.update_message_authorized(socket.assigns.editing_id, user.id, %{
            content: content
          }) do
-      {:ok, _} ->
-        {:noreply, assign(socket, editing_id: nil, edit_form: nil)}
+      {:ok, updated} ->
+        preloaded = Repo.preload(updated, [:user, [parent: :user], reactions: :user])
+
+        {:noreply,
+         socket
+         |> stream_insert(:messages, preloaded)
+         |> assign(editing_id: nil, edit_form: nil)}
 
       {:error, :unauthorized} ->
         {:noreply,
@@ -129,8 +134,8 @@ defmodule RedWeb.ChannelLive.Chat do
 
   def handle_event("delete_message", %{"id" => id}, socket) do
     case Messaging.delete_message_authorized(id, socket.assigns.current_user) do
-      {:ok, _} ->
-        {:noreply, socket}
+      {:ok, deleted} ->
+        {:noreply, stream_delete(socket, :messages, deleted)}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "You are not authorized to delete this message.")}
@@ -140,11 +145,13 @@ defmodule RedWeb.ChannelLive.Chat do
   def handle_event("toggle_pin", %{"id" => id}, socket) do
     case Messaging.toggle_pin_message(id, socket.assigns.current_user) do
       {:ok, updated} ->
+        preloaded = Repo.preload(updated, [:user, [parent: :user], reactions: :user])
         pinned = Messaging.list_pinned_messages(socket.assigns.active_channel.id)
         notice = if updated.is_pinned, do: "Message pinned.", else: "Message unpinned."
 
         {:noreply,
          socket
+         |> stream_insert(:messages, preloaded)
          |> assign(:pinned_messages, pinned)
          |> put_flash(:info, notice)}
 
@@ -286,18 +293,7 @@ defmodule RedWeb.ChannelLive.Chat do
 
     if ch && to_string(message.channel_id) == to_string(ch.id) do
       _ = Communities.mark_channel_read(ch.id, socket.assigns.current_user.id)
-      last_meta = socket.assigns.last_message_meta
-
-      continuous? =
-        last_meta && last_meta.user_id == message.user_id &&
-          DateTime.diff(message.inserted_at, last_meta.inserted_at) < 300
-
-      message = Map.put(message, :continuous?, continuous?)
-
-      {:noreply,
-       socket
-       |> stream_insert(:messages, message)
-       |> assign(last_message_meta: %{user_id: message.user_id, inserted_at: message.inserted_at})}
+      {:noreply, push_message_to_stream(socket, message)}
     else
       {:noreply, socket}
     end
@@ -393,9 +389,11 @@ defmodule RedWeb.ChannelLive.Chat do
                socket.assigns.current_user,
                attrs
              ) do
-          {:ok, _} ->
+          {:ok, message} ->
             {:noreply,
-             assign(socket, form: to_form(%{"content" => ""}, as: :msg), replying_to: nil)}
+             socket
+             |> push_message_to_stream(message)
+             |> assign(form: to_form(%{"content" => ""}, as: :msg), replying_to: nil)}
 
           {:error, :unauthorized} ->
             {:noreply,
@@ -452,11 +450,48 @@ defmodule RedWeb.ChannelLive.Chat do
     |> elem(0)
   end
 
+  defp push_message_to_stream(socket, %Message{} = message) do
+    ch = socket.assigns.active_channel
+    last_meta = socket.assigns.last_message_meta
+
+    cond do
+      is_nil(ch) or to_string(message.channel_id) != to_string(ch.id) ->
+        socket
+
+      last_meta && last_meta[:id] == message.id ->
+        socket
+
+      true ->
+        preloaded =
+          if Ecto.assoc_loaded?(message.user) do
+            message
+          else
+            Repo.preload(message, [:user, [parent: :user], reactions: :user])
+          end
+
+        continuous? =
+          last_meta && last_meta.user_id == preloaded.user_id &&
+            DateTime.diff(preloaded.inserted_at, last_meta.inserted_at) < 300
+
+        annotated = Map.put(preloaded, :continuous?, continuous?)
+
+        socket
+        |> stream_insert(:messages, annotated)
+        |> assign(
+          last_message_meta: %{
+            id: preloaded.id,
+            user_id: preloaded.user_id,
+            inserted_at: preloaded.inserted_at
+          }
+        )
+    end
+  end
+
   defp last_meta([]), do: nil
 
   defp last_meta(messages) do
     last = List.last(messages)
-    %{user_id: last.user_id, inserted_at: last.inserted_at}
+    %{id: last.id, user_id: last.user_id, inserted_at: last.inserted_at}
   end
 
   defp format_date(date) do
