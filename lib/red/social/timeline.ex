@@ -757,7 +757,9 @@ defmodule Red.Social.Timeline do
   @doc """
   Computes option tallies and percentages for a poll post.
   """
-  def poll_results(%Post{post_type: "poll"} = post, viewer_id \\ nil) do
+  def poll_results(post, viewer_id \\ nil)
+
+  def poll_results(%Post{post_type: "poll"} = post, viewer_id) do
     votes =
       case post.poll_votes do
         list when is_list(list) -> list
@@ -792,6 +794,23 @@ defmodule Red.Social.Timeline do
   end
 
   def poll_results(_, _), do: %{options: [], total: 0, viewer_vote: nil, expired?: false}
+
+  @doc """
+  Lists top hashtags from recent published public posts.
+  """
+  def trending_hashtags(limit \\ 8) do
+    from(p in Post,
+      where: is_nil(p.deleted_at) and p.status == "published" and p.visibility == "public",
+      select: p.hashtags,
+      order_by: [desc: p.inserted_at],
+      limit: 200
+    )
+    |> Repo.all()
+    |> List.flatten()
+    |> Enum.frequencies()
+    |> Enum.sort_by(fn {_tag, count} -> count end, :desc)
+    |> Enum.take(limit)
+  end
 
   @doc """
   Hides a post from `user_id`'s feed.
