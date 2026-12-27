@@ -59,9 +59,13 @@ defmodule Red.Zade.AuditVault do
   Returns the N most recent audit entries.
   """
   @spec recent(non_neg_integer()) :: [entry()]
-  def recent(n \\ 20) do
+  def recent(n \\ 20)
+
+  def recent(n) when is_integer(n) and n > 0 do
     Agent.get(__MODULE__, &Enum.take(&1, n))
   end
+
+  def recent(_n), do: []
 
   @doc """
   Filters in-memory audit log by action type.
@@ -97,6 +101,11 @@ defmodule Red.Zade.AuditVault do
 
   defp stringify_val(v) when is_atom(v), do: to_string(v)
   defp stringify_val(v) when is_tuple(v), do: Tuple.to_list(v)
+
+  defp stringify_val(v) when is_struct(v) do
+    if String.Chars.impl_for(v), do: to_string(v), else: inspect(v)
+  end
+
   defp stringify_val(v) when is_map(v), do: stringify_map(v)
   defp stringify_val(v), do: v
 end

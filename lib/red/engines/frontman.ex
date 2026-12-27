@@ -23,9 +23,14 @@ defmodule Red.Frontman do
     |> Repo.insert()
   end
 
-  def create_widget(layout, attrs) do
+  def create_widget(layout, attrs) when is_map(attrs) do
+    normalized_attrs =
+      attrs
+      |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      |> Map.put("layout_id", layout.id)
+
     %Widget{}
-    |> Widget.changeset(Map.put(attrs, "layout_id", layout.id))
+    |> Widget.changeset(normalized_attrs)
     |> Repo.insert()
   end
 

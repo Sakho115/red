@@ -10,7 +10,7 @@ defmodule Red.Frontman.Compiler do
 
     compiled_widgets =
       (widgets || [])
-      |> Enum.sort_by(& &1.position)
+      |> Enum.sort_by(&Map.get(&1, :position, 0))
       |> Enum.map(&compile_widget/1)
 
     %{

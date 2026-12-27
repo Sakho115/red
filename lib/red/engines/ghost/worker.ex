@@ -19,8 +19,9 @@ defmodule Red.Ghost.Worker do
   end
 
   @impl true
-  def handle_cast({:dispatch, %{type: type, payload: payload}}, state) do
-    Red.Ghost.Engine.execute_action(type, payload)
+  def handle_cast({:dispatch, %{type: type, payload: payload} = task}, state) do
+    user_session = Map.get(task, :user_session, %{})
+    Red.Ghost.Engine.execute_action(type, payload, user_session)
     {:noreply, state}
   end
 

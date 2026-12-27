@@ -1,0 +1,177 @@
+name: Engine Backend Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: "Select virtual engine suite to execute"
+        required: true
+        default: "All engines"
+        type: choice
+        options:
+          - Zade
+          - Ghost
+          - Keeper
+          - Oracle
+          - Sentinel
+          - Frontman
+          - All engines
+  push:
+    branches:
+      - project-red-expansion
+    paths:
+      - ".github/workflows/engine_tests.yml"
+      - "lib/red/engines/**"
+      - "lib/red/oracle/**"
+      - "test/red/engines/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.inputs.engine || 'all' }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    name: Select Engine Targets
+    runs-on: ubuntu-24.04
+    outputs:
+      engines: ${{ steps.resolve.outputs.engines }}
+    steps:
+      - name: Resolve engine selection
+        id: resolve
+        run: |
+          INPUT="${{ github.event.inputs.engine || 'All engines' }}"
+          case "$INPUT" in
+            "Zade") ENGINES='["zade"]' ;;
+            "Ghost") ENGINES='["ghost"]' ;;
+            "Keeper") ENGINES='["keeper"]' ;;
+            "Oracle") ENGINES='["oracle"]' ;;
+            "Sentinel") ENGINES='["sentinel"]' ;;
+            "Frontman") ENGINES='["frontman"]' ;;
+            "All engines") ENGINES='["zade","ghost","keeper","oracle","sentinel","frontman"]' ;;
+            *) echo "Unsupported engine choice: $INPUT" >&2; exit 1 ;;
+          esac
+          echo "engines=$ENGINES" >> "$GITHUB_OUTPUT"
+          echo "Selected engines: $ENGINES"
+
+  engine-test:
+    name: Engine (${{ matrix.engine }})
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJson(needs.select.outputs.engines) }}
+
+    env:
+      MIX_ENV: test
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres_ci_password
+      DATABASE_URL: ecto://postgres:postgres_ci_password@127.0.0.1:5432/red_test
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: red_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d red_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Erlang and Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.2"
+          elixir-version: "1.17.3"
+
+      - name: Restore Mix dependencies cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            deps
+            ~/.hex
+            ~/.mix
+          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - name: Restore build cache
+        uses: actions/cache@v5
+        with:
+          path: _build
+          key: ${{ runner.os }}-build-${{ hashFiles('**/mix.lock') }}-${{ hashFiles('mix.exs', 'config/*.exs') }}
+          restore-keys: |
+            ${{ runner.os }}-build-${{ hashFiles('**/mix.lock') }}-
+            ${{ runner.os }}-build-
+
+      - name: Install Hex and Rebar
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+
+      - name: Fetch dependencies
+        run: mix deps.get
+
+      - name: Compile with warnings as errors
+        run: mix compile --warnings-as-errors
+
+      - name: Create and migrate test database
+        run: |
+          mix ecto.create --quiet
+          mix ecto.migrate --quiet
+
+      - name: Run ${{ matrix.engine }} ExUnit suite with coverage
+        run: |
+          START_MS=$(date +%s%3N)
+          set -o pipefail
+          mix test --trace --cover "test/red/engines/${{ matrix.engine }}/" | tee "/tmp/test_${{ matrix.engine }}.log"
+          END_MS=$(date +%s%3N)
+          DURATION_MS=$((END_MS - START_MS))
+          echo "Engine ${{ matrix.engine }} completed in ${DURATION_MS}ms"
+          {
+            echo "### Engine: \`${{ matrix.engine }}\`"
+            echo "- Duration (wall clock including VM boot): ${DURATION_MS}ms"
+            echo "- ExUnit summary: $(grep -E '[0-9]+ tests?, [0-9]+ failures?' "/tmp/test_${{ matrix.engine }}.log" | tail -n 1)"
+            echo ""
+            echo '```text'
+            grep -E "Red\.(Zade|Ghost|Keeper|Oracle|Sentinel|Frontman|Engines)" "/tmp/test_${{ matrix.engine }}.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run ${{ matrix.engine }} live mix verification
+        run: |
+          case "${{ matrix.engine }}" in
+            zade)
+              mix run -e 'Ecto.Adapters.SQL.Sandbox.mode(Red.Repo, :auto); IO.inspect(%{defcon: Red.Zade.defcon_status(), commands: Red.Zade.list_commands(), policy_ghost_writes: Red.Zade.get_policy(:ghost_writes)}, label: "zade_sample")'
+              ;;
+            ghost)
+              mix run -e 'IO.inspect(%{valid_eth: Red.Ghost.valid_eth_address?("0x1111111111111111111111111111111111111111"), ipfs: Red.Ghost.ipfs_status(), cid: Red.Ghost.compute_cid(%{hello: "red"})}, label: "ghost_sample")'
+              ;;
+            keeper)
+              mix run -e 'IO.inspect(%{transfer: Red.Keeper.transfer("0x1", "0x2", 10), bad_amount: Red.Keeper.tip_creator("0x1", "0x2", -1), escrow: Red.Keeper.create_escrow("0x1", "0x2", 5)}, label: "keeper_sample")'
+              ;;
+            oracle)
+              mix run -e 'IO.inspect(%{reputation: Red.Oracle.reputation_breakdown(%{verified_projects: 2, helpful_answers: 3, verified_passkey: true}), filter_clean: Red.Oracle.evaluate_content("Hello Phoenix"), filter_phish: Red.Oracle.evaluate_content("Visit phish-wallet.xyz"), ai_status: Red.Oracle.ai_provider_status()}, label: "oracle_sample")'
+              ;;
+            sentinel)
+              mix run -e 'IO.inspect(%{rate1: Red.Sentinel.check_rate("smoke:key", 2), rate2: Red.Sentinel.check_rate("smoke:key", 2), rate3: Red.Sentinel.check_rate("smoke:key", 2), nodes: Red.Sentinel.audit_nodes()}, label: "sentinel_sample")'
+              ;;
+            frontman)
+              mix run -e 'Ecto.Adapters.SQL.Sandbox.mode(Red.Repo, :auto); IO.inspect(%{widget_count: map_size(Red.Frontman.registered_widgets()), xss_check: Red.Frontman.CodeEditor.validate_template("<script>alert(1)</script>"), layout_fallback: Red.Frontman.generate_layout("nonexistent") |> Map.take([:type, :title, :grid_cols])}, label: "frontman_sample")'
+              ;;
+          esac

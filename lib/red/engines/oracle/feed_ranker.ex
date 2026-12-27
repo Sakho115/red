@@ -14,7 +14,11 @@ defmodule Red.Oracle.FeedRanker do
   """
   def rank_posts(posts, user_profile \\ %{}) when is_list(posts) do
     user_trust = Reputation.calculate_trust_score(user_profile)
-    interests = user_profile |> Map.get(:interests, []) |> Enum.map(&String.downcase/1)
+
+    interests =
+      user_profile
+      |> Map.get(:interests, [])
+      |> normalize_tags()
 
     posts
     |> Enum.map(fn post ->
@@ -28,12 +32,12 @@ defmodule Red.Oracle.FeedRanker do
   end
 
   defp compute_post_score(post, user_trust, interests) do
-    likes = Map.get(post, :likes_count, 0)
-    comments = Map.get(post, :comments_count, 0)
-    reposts = Map.get(post, :reposts_count, 0)
-    author_score = Map.get(post, :author_trust_score, 0.3)
-    age_hours = Map.get(post, :age_hours, 0)
-    tags = post |> Map.get(:hashtags, []) |> Enum.map(&String.downcase/1)
+    likes = numeric_attr(post, :likes_count, 0)
+    comments = numeric_attr(post, :comments_count, 0)
+    reposts = numeric_attr(post, :reposts_count, 0)
+    author_score = numeric_attr(post, :author_trust_score, 0.3)
+    age_hours = numeric_attr(post, :age_hours, 0)
+    tags = post |> Map.get(:hashtags, []) |> normalize_tags()
 
     matched_interests = Enum.filter(tags, &(&1 in interests))
     interest_boost = length(matched_interests) * 4.0
@@ -55,4 +59,19 @@ defmodule Red.Oracle.FeedRanker do
 
   defp maybe_add(list, true, item), do: [item | list]
   defp maybe_add(list, false, _item), do: list
+
+  defp normalize_tags(tags) when is_list(tags) do
+    tags
+    |> Enum.filter(&is_binary/1)
+    |> Enum.map(&String.downcase/1)
+  end
+
+  defp normalize_tags(_), do: []
+
+  defp numeric_attr(map, key, default) do
+    case Map.get(map, key) do
+      val when is_number(val) -> val
+      _ -> default
+    end
+  end
 end
