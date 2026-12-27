@@ -152,7 +152,7 @@ defmodule Red.Engines.Ghost.UnitTest do
       assert StorageBridge.gateway_url_for("QmTestCid") == "https://ipfs.io/ipfs/QmTestCid"
 
       assert StorageBridge.gateway_url_for("sha256:abc") ==
-               "https://ipfs.io/ipfs/sha256%3Aabc"
+               "https://ipfs.io/ipfs/sha256:abc"
 
       assert_raise FunctionClauseError, fn -> StorageBridge.gateway_url_for(nil) end
     end

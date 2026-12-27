@@ -16,8 +16,10 @@ defmodule Red.Engines.Oracle.UnitTest do
 
   describe "Reputation scoring and Sybil heuristics" do
     test "computes transparent weights, 50-cap participation, and 1.0 normalization cap" do
-      assert %{total: 0, normalized: 0.0, level: "Beginner"} =
-               Oracle.reputation_breakdown(%{})
+      empty = Oracle.reputation_breakdown(%{})
+      assert empty.total == 0
+      assert empty.normalized == 0.0
+      assert empty.level == "Beginner"
 
       capped =
         Oracle.reputation_breakdown(%{
