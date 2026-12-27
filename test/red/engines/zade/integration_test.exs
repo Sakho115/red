@@ -64,11 +64,17 @@ defmodule Red.Engines.Zade.IntegrationTest do
       handler_id = "zade-audit-test-#{System.unique_integer([:positive])}"
       test_pid = self()
 
+      unique_action = :"persist_struct_#{System.unique_integer([:positive])}"
+      action_str = to_string(unique_action)
+
       :telemetry.attach(
         handler_id,
         [:red, :repo, :query],
         fn _event, _meas, meta, _cfg ->
-          if is_binary(meta[:source]) and meta[:source] == "audit_events" do
+          params = meta[:params] || []
+
+          if is_binary(meta[:source]) and meta[:source] == "audit_events" and
+               Enum.any?(params, &(&1 == action_str)) do
             send(test_pid, :audit_inserted)
           end
         end,
@@ -77,7 +83,6 @@ defmodule Red.Engines.Zade.IntegrationTest do
 
       on_exit(fn -> :telemetry.detach(handler_id) end)
 
-      unique_action = :"persist_struct_#{System.unique_integer([:positive])}"
       now = DateTime.utc_now(:second)
 
       {:ok, _entry} =
