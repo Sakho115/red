@@ -14,7 +14,11 @@ defmodule Red.Engines.Frontman.IntegrationTest do
                Frontman.create_layout(%{
                  name: "Engine Test Hub",
                  slug: slug,
-                 tree_schema: %{"type" => "three_pane", "title" => "Engine Hub", "grid_cols" => 12}
+                 tree_schema: %{
+                   "type" => "three_pane",
+                   "title" => "Engine Hub",
+                   "grid_cols" => 12
+                 }
                })
 
       assert {:ok, _w1} =
@@ -69,7 +73,8 @@ defmodule Red.Engines.Frontman.IntegrationTest do
         })
 
       refute bad_widget.valid?
-      assert %{widget_type: _, position: _} = bad_widget.errors
+      assert bad_widget.errors[:widget_type]
+      assert bad_widget.errors[:position]
     end
   end
 end

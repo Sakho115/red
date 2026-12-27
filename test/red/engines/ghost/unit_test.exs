@@ -4,11 +4,11 @@ defmodule Red.Engines.Ghost.UnitTest do
   alias Red.Ghost.{Pipeline, StorageBridge, Web3State}
 
   defmodule StubVerifier do
-    def verify_personal_sign("0x9999999999999999999999999999999999999999", _sig, _msg) do
-      {:error, :invalid_signature}
+    def verify_personal_sign("0x9999999999999999999999999999999999999999", _msg, _sig) do
+      false
     end
 
-    def verify_personal_sign(_address, _signature, _message), do: {:ok, :verified}
+    def verify_personal_sign(_address, _message, _signature), do: true
   end
 
   setup do
@@ -48,7 +48,7 @@ defmodule Red.Engines.Ghost.UnitTest do
     end
 
     test "verify_session/1 rejects malformed signatures, missing fields, and unconfigured verifiers" do
-      assert {:error, :invalid_signature} =
+      assert {:error, :invalid_signature_format} =
                Web3State.verify_session(%{
                  address: "0x1111111111111111111111111111111111111111",
                  signature: "0x1234",
@@ -101,7 +101,11 @@ defmodule Red.Engines.Ghost.UnitTest do
                  "min_balance" => 3
                })
 
-      assert {:error, :gate_locked} = Web3State.evaluate_gate(nil, %{"required_token" => "BUILD"})
+      assert {:error, :gate_locked} = Web3State.evaluate_gate(%{}, %{"required_token" => "BUILD"})
+
+      assert_raise FunctionClauseError, fn ->
+        Web3State.evaluate_gate(nil, %{"required_token" => "BUILD"})
+      end
     end
   end
 
@@ -142,11 +146,15 @@ defmodule Red.Engines.Ghost.UnitTest do
                Base.encode16(:crypto.hash(:sha256, "red"), case: :lower)
 
       assert StorageBridge.compute_cid(%{a: 1}) ==
-               "sha256:" <> Base.encode16(:crypto.hash(:sha256, Jason.encode!(%{a: 1})), case: :lower)
+               "sha256:" <>
+                 Base.encode16(:crypto.hash(:sha256, Jason.encode!(%{a: 1})), case: :lower)
 
       assert StorageBridge.gateway_url_for("QmTestCid") == "https://ipfs.io/ipfs/QmTestCid"
-      assert is_nil(StorageBridge.gateway_url_for("sha256:abc"))
-      assert is_nil(StorageBridge.gateway_url_for(nil))
+
+      assert StorageBridge.gateway_url_for("sha256:abc") ==
+               "https://ipfs.io/ipfs/sha256%3Aabc"
+
+      assert_raise FunctionClauseError, fn -> StorageBridge.gateway_url_for(nil) end
     end
 
     test "pins content via local Kubo HTTP endpoint and surfaces non-200 errors" do

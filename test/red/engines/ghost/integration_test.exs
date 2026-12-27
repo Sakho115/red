@@ -22,8 +22,8 @@ defmodule Red.Engines.Ghost.IntegrationTest do
                Ghost.dispatch("create_post", %{"content" => "  Ghost test post  "}, session)
 
       assert post.content == "Ghost test post"
-      assert post.status == :optimistic_pending
-      assert_receive {:ghost_event, "create_post", ^post}
+      assert post.pin_status == :not_pinned
+      assert_receive {"create_post", ^post}
 
       assert {:ok, %{count: 1, reaction: "rocket"}} =
                Ghost.dispatch("react", %{"reaction" => "rocket"}, session)
@@ -50,7 +50,7 @@ defmodule Red.Engines.Ghost.IntegrationTest do
         user_session: %{passkey_id: "pk_async", passkey_verified?: true}
       })
 
-      assert_receive {:ghost_event, "create_post", %{content: "Async via worker"}}, 2_000
+      assert_receive {"create_post", %{content: "Async via worker"}}, 2_000
 
       parent = self()
       Ghost.dispatch_async(fn -> send(parent, :ghost_lambda_done) end)

@@ -53,7 +53,7 @@ defmodule Red.Engines.Zade.IntegrationTest do
       assert oracle.queue_length == 3
       assert %DateTime{} = oracle.last_seen
 
-      snapshot = Zade.system_snapshot()
+      snapshot = Zade.system_status()
       assert Map.has_key?(snapshot.engines, :ghost)
       assert snapshot.defcon_level in 1..5
     end

@@ -127,7 +127,9 @@ defmodule Red.Engines.Oracle.UnitTest do
 
     test "reports honest AI provider configuration status" do
       Application.put_env(:red, :oracle_ai, provider: "disabled", api_key: nil)
-      assert %{configured?: false, provider: :rule_based_only} = ContentFilter.ai_provider_status()
+
+      assert %{configured?: false, provider: :rule_based_only} =
+               ContentFilter.ai_provider_status()
 
       Application.put_env(:red, :oracle_ai, provider: "openai", api_key: "sk-configured")
       assert %{configured?: true, provider: "openai"} = Oracle.ai_provider_status()

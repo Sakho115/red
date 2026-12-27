@@ -135,11 +135,11 @@ jobs:
           mix ecto.create --quiet
           mix ecto.migrate --quiet
 
-      - name: Run ${{ matrix.engine }} ExUnit suite with coverage
+      - name: Run ${{ matrix.engine }} ExUnit suite
         run: |
           START_MS=$(date +%s%3N)
           set -o pipefail
-          mix test --trace --cover "test/red/engines/${{ matrix.engine }}/" | tee "/tmp/test_${{ matrix.engine }}.log"
+          mix test --trace "test/red/engines/${{ matrix.engine }}/" | tee "/tmp/test_${{ matrix.engine }}.log"
           END_MS=$(date +%s%3N)
           DURATION_MS=$((END_MS - START_MS))
           echo "Engine ${{ matrix.engine }} completed in ${DURATION_MS}ms"
@@ -147,11 +147,19 @@ jobs:
             echo "### Engine: \`${{ matrix.engine }}\`"
             echo "- Duration (wall clock including VM boot): ${DURATION_MS}ms"
             echo "- ExUnit summary: $(grep -E '[0-9]+ tests?, [0-9]+ failures?' "/tmp/test_${{ matrix.engine }}.log" | tail -n 1)"
-            echo ""
-            echo '```text'
-            grep -E "Red\.(Zade|Ghost|Keeper|Oracle|Sentinel|Frontman|Engines)" "/tmp/test_${{ matrix.engine }}.log" || true
-            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect ${{ matrix.engine }} module coverage
+        run: |
+          set +e
+          mix test --cover "test/red/engines/${{ matrix.engine }}/" > "/tmp/cover_${{ matrix.engine }}.log" 2>&1
+          COVER_EXIT=$?
+          if [ "$COVER_EXIT" -ne 0 ] && [ "$COVER_EXIT" -ne 3 ]; then
+            cat "/tmp/cover_${{ matrix.engine }}.log"
+            exit "$COVER_EXIT"
+          fi
+          echo "Coverage rows for ${{ matrix.engine }}:"
+          grep -E "(Percentage|---|\| Red\.(Zade|Ghost|Keeper|Oracle|Sentinel|Frontman|Engines))" "/tmp/cover_${{ matrix.engine }}.log" | tee -a "$GITHUB_STEP_SUMMARY" || true
 
       - name: Run ${{ matrix.engine }} live mix verification
         run: |

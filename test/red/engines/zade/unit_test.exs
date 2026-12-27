@@ -125,7 +125,7 @@ defmodule Red.Engines.Zade.UnitTest do
         })
 
       refute invalid_outcome.valid?
-      assert %{outcome: _} = invalid_outcome.errors
+      assert invalid_outcome.errors[:outcome]
 
       missing_required = AuditEvent.changeset(%AuditEvent{}, %{})
       refute missing_required.valid?
